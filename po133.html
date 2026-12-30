@@ -355,8 +355,9 @@
       line-height: 1;
     }
 
-    /* Slide-Up Manual Modal */
-    .manual-overlay {
+    /* Slide-Up Modals (Manual & Samples Drawer) */
+    .manual-overlay,
+    .modal-overlay {
       position: fixed;
       inset: 0;
       z-index: 60;
@@ -369,11 +370,13 @@
       pointer-events: none;
       transition: opacity 0.2s ease;
     }
-    .manual-overlay.open {
+    .manual-overlay.open,
+    .modal-overlay.open {
       opacity: 1;
       pointer-events: auto;
     }
-    .manual-sheet {
+    .manual-sheet,
+    .modal-sheet {
       width: min(100vw, 436px);
       max-height: 85dvh;
       background: var(--pcb-bg);
@@ -387,7 +390,8 @@
       transition: transform 0.22s ease;
       overflow: hidden;
     }
-    .manual-overlay.open .manual-sheet {
+    .manual-overlay.open .manual-sheet,
+    .modal-overlay.open .modal-sheet {
       transform: translateY(0);
     }
     .manual-tab {
@@ -485,7 +489,7 @@
 
         <!-- Sound Name + 40.0s Sample Memory -->
         <div class="flex items-center justify-between text-[10px] font-mono font-bold z-10 mb-0.5">
-          <span id="lcdSoundName" class="truncate max-w-[165px]">SF LEAD</span>
+          <span id="lcdSoundName" class="truncate max-w-[165px]">636 sample_01.wav</span>
           <span id="lcdMem">MEM 40.0s</span>
         </div>
 
@@ -582,7 +586,7 @@
   <!-- PO-133 UTILITY BAR BELOW PCB BEZEL -->
   <div class="mt-2.5 w-[min(95vw,404px)] flex flex-col gap-1.5 px-1 text-[10px] text-neutral-400">
     <div class="flex items-center justify-between gap-2">
-      <span id="statusToast" class="truncate text-amber-300/90">Tap any pad to wake audio</span>
+      <span id="statusToast" class="truncate text-amber-300/90">Scanning PO133/ samples...</span>
       <div class="flex items-center gap-1.5 shrink-0">
         <a href="index.html"
           class="px-2.5 py-1 rounded bg-neutral-900 border border-neutral-600 hover:border-amber-400 text-neutral-200 font-bold tracking-wider uppercase no-underline transition">
@@ -594,14 +598,56 @@
         </button>
       </div>
     </div>
-    <div class="flex items-center justify-end gap-1.5 flex-wrap">
-      <span id="paramReadoutBar" class="mr-auto text-[9px] font-mono text-neutral-400">P:+0 V:85</span>
-      <button id="btnExport" class="px-2 py-1 rounded bg-neutral-900 border border-neutral-700 hover:border-neutral-500 text-neutral-300 transition">Export Kit</button>
-      <button id="btnImport" class="px-2 py-1 rounded bg-neutral-900 border border-neutral-700 hover:border-neutral-500 text-neutral-300 transition">Import Kit</button>
-      <button id="btnReset" class="px-2 py-1 rounded bg-neutral-900 border border-red-900/60 hover:border-red-500 text-red-300 transition">Reset</button>
+    <div class="flex items-center justify-between gap-1.5 flex-wrap">
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <label for="folderPickerInput"
+          class="cursor-pointer px-2 py-1 rounded bg-emerald-500/15 border border-emerald-500/60 hover:border-emerald-300 text-emerald-200 font-bold tracking-wider uppercase transition">
+          LOAD PO133 FOLDER
+        </label>
+        <input id="folderPickerInput" type="file" webkitdirectory multiple accept="audio/*" class="hidden" />
+        <button id="btnOpenSamples" type="button"
+          class="px-2 py-1 rounded bg-neutral-900 border border-amber-500/50 hover:border-amber-300 text-amber-200 font-bold tracking-wider uppercase transition">
+          SAMPLES (636-687)
+        </button>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span id="paramReadoutBar" class="text-[9px] font-mono text-neutral-400">P:+0 V:85</span>
+        <button id="btnExport" class="px-2 py-1 rounded bg-neutral-900 border border-neutral-700 hover:border-neutral-500 text-neutral-300 transition">Export</button>
+        <button id="btnImport" class="px-2 py-1 rounded bg-neutral-900 border border-neutral-700 hover:border-neutral-500 text-neutral-300 transition">Import</button>
+        <button id="btnReset" class="px-2 py-1 rounded bg-neutral-900 border border-red-900/60 hover:border-red-500 text-red-300 transition">Reset</button>
+      </div>
     </div>
   </div>
   <input type="file" id="importFileInput" accept="application/json" class="hidden" />
+
+  <!-- SAMPLES (636-687, excl. 681) PREVIEW & REASSIGN MODAL -->
+  <div id="samplesOverlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="samplesTitle">
+    <div class="modal-sheet">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-neutral-800 bg-[#141212]">
+        <div>
+          <div id="samplesTitle" class="text-[11px] font-bold tracking-[0.15em] text-neutral-100 uppercase">
+            PO133/ <span class="text-amber-400">SAMPLES (636–687)</span>
+          </div>
+          <div id="samplesSubtitle" class="text-[9px] text-neutral-400 tracking-wider uppercase">
+            51 WAV Files &bull; Assigning to Pad S01
+          </div>
+        </div>
+        <button id="btnCloseSamples" type="button" aria-label="Close Samples"
+          class="w-9 h-9 rounded-full bg-neutral-900 border border-neutral-600 hover:border-red-400 text-neutral-100 font-bold text-sm flex items-center justify-center active:scale-95 transition">
+          X
+        </button>
+      </div>
+
+      <div class="px-3 py-2 border-b border-neutral-800 bg-[#151415] flex items-center justify-between text-[10px]">
+        <span class="text-neutral-400">Target Pad:</span>
+        <div class="flex items-center gap-1 overflow-x-auto max-w-[290px]" id="targetPadPills"></div>
+      </div>
+
+      <div id="samplesList" class="p-3 overflow-y-auto grid grid-cols-1 gap-1.5 text-[10px]">
+        <!-- 51 sample rows populated dynamically -->
+      </div>
+    </div>
+  </div>
 
   <!-- SLIDE-UP 6-TAB HARDWARE MANUAL MODAL -->
   <div id="manualOverlay" class="manual-overlay" role="dialog" aria-modal="true" aria-labelledby="manualTitle">
@@ -722,6 +768,13 @@
      * PO-133 Street Fighter Edition — Web Audio Micro-Sampler & Sequencer
      */
     (function () {
+      // Exact 51 WAV files from PO133/ root folder (636..680, 682..687; 681 excluded)
+      const SAMPLE_IDS = [
+        ...Array.from({ length: 45 }, (_, i) => 636 + i),
+        ...Array.from({ length: 6 }, (_, i) => 682 + i)
+      ];
+      const SAMPLE_FILES = SAMPLE_IDS.map(id => `${id} sample_01.wav`);
+
       const SOUND_NAMES = [
         'SF LEAD', 'RYU BASS', 'CHUN ARP', 'GUILE PAD',
         'BLANKA ZAP', 'KEN STAB', 'M.BISON', 'COIN/FX',
@@ -777,9 +830,17 @@
           trimStart: 0.0,
           trimLen: 1.0
         })),
+        // Default mapping: pad 0..15 -> sample index 0..15 (636..651)
+        padSampleIdx: Array.from({ length: 16 }, (_, i) => i),
         patterns: emptyPatterns(),
+        // Live microphone recordings override slot sample if present
         samples: Array(16).fill(null)
       };
+
+      // Decoded PO133/ WAV buffers & raw ArrayBuffers for deferred decoding
+      const po133Buffers = Array(SAMPLE_FILES.length).fill(null);
+      const rawPo133ArrayBuffers = Array(SAMPLE_FILES.length).fill(null);
+      let loadedWavCount = 0;
 
       function seedStarterPatterns() {
         state.patterns = emptyPatterns();
@@ -883,6 +944,11 @@
 
       // Manual Modal
       const manualOverlay = document.getElementById('manualOverlay');
+      const samplesOverlay = document.getElementById('samplesOverlay');
+      const samplesSubtitle = document.getElementById('samplesSubtitle');
+      const targetPadPills = document.getElementById('targetPadPills');
+      const samplesList = document.getElementById('samplesList');
+
       document.getElementById('btnOpenManual').addEventListener('click', () => manualOverlay.classList.add('open'));
       document.getElementById('btnCloseManual').addEventListener('click', () => manualOverlay.classList.remove('open'));
       manualOverlay.addEventListener('click', (e) => { if (e.target === manualOverlay) manualOverlay.classList.remove('open'); });
@@ -896,12 +962,95 @@
         });
       });
 
+      // Samples (636-687) Drawer Modal
+      let targetPadForAssign = 0;
+      document.getElementById('btnOpenSamples').addEventListener('click', () => {
+        ensureAudio();
+        targetPadForAssign = state.selectedSound;
+        renderSamplesDrawer();
+        samplesOverlay.classList.add('open');
+      });
+      document.getElementById('btnCloseSamples').addEventListener('click', () => samplesOverlay.classList.remove('open'));
+      samplesOverlay.addEventListener('click', (e) => { if (e.target === samplesOverlay) samplesOverlay.classList.remove('open'); });
+
+      function renderSamplesDrawer() {
+        samplesSubtitle.textContent = `51 WAV Files • Assigning to Pad S${String(targetPadForAssign + 1).padStart(2, '0')}`;
+        targetPadPills.innerHTML = '';
+        for (let p = 0; p < 16; p++) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `px-1.5 py-0.5 rounded font-bold shrink-0 border ${p === targetPadForAssign ? 'bg-amber-400 text-black border-amber-300' : 'bg-neutral-900 text-neutral-300 border-neutral-700'}`;
+          b.textContent = String(p + 1);
+          b.addEventListener('click', () => {
+            targetPadForAssign = p;
+            state.selectedSound = p;
+            renderSamplesDrawer();
+            updateUI();
+          });
+          targetPadPills.appendChild(b);
+        }
+
+        const currentAssigned = state.padSampleIdx[targetPadForAssign];
+        samplesList.innerHTML = '';
+        SAMPLE_FILES.forEach((filename, sIdx) => {
+          const hasWav = !!(po133Buffers[sIdx] || rawPo133ArrayBuffers[sIdx]);
+          const isAssigned = sIdx === currentAssigned;
+
+          const row = document.createElement('div');
+          row.className = `flex items-center justify-between gap-2 px-2.5 py-1.5 rounded border ${isAssigned ? 'bg-amber-500/15 border-amber-400/70' : 'bg-[#121416] border-neutral-800'}`;
+
+          row.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full shrink-0 ${hasWav ? 'bg-emerald-400 shadow-[0_0_6px_#34d399]' : 'bg-neutral-600'}"></span>
+              <span class="truncate font-mono ${isAssigned ? 'text-amber-200 font-bold' : 'text-neutral-200'}">${filename}</span>
+              <span class="text-[8px] px-1 rounded ${hasWav ? 'bg-emerald-500/15 text-emerald-300' : 'bg-neutral-800 text-neutral-400'}">${hasWav ? 'WAV' : 'SYNTH'}</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-preview="${sIdx}" class="px-2 py-0.5 rounded bg-neutral-800 border border-neutral-600 hover:border-amber-400 text-neutral-100 font-bold">PLAY</button>
+              <button type="button" data-assign="${sIdx}" class="px-2 py-0.5 rounded font-bold border ${isAssigned ? 'bg-amber-400 text-black border-amber-300' : 'bg-neutral-900 border-amber-500/60 text-amber-200 hover:bg-amber-500/20'}">${isAssigned ? 'USED' : 'SET'}</button>
+            </div>
+          `;
+
+          row.querySelector('[data-preview]').addEventListener('click', () => {
+            ensureAudio();
+            playSpecificPo133Buffer(sIdx, targetPadForAssign);
+          });
+          row.querySelector('[data-assign]').addEventListener('click', () => {
+            ensureAudio();
+            state.padSampleIdx[targetPadForAssign] = sIdx;
+            state.samples[targetPadForAssign] = null; // use assigned WAV
+            playSpecificPo133Buffer(sIdx, targetPadForAssign);
+            toast(`Pad ${targetPadForAssign + 1} → ${filename}`);
+            renderSamplesDrawer();
+            updateUI();
+          });
+
+          samplesList.appendChild(row);
+        });
+      }
+
+      function playSpecificPo133Buffer(sIdx, paramSlot) {
+        if (!audioCtx) return;
+        const buf = po133Buffers[sIdx];
+        if (buf) {
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          const g = audioCtx.createGain();
+          g.gain.value = state.params[paramSlot].volume;
+          src.connect(g).connect(masterFilter);
+          src.start(audioCtx.currentTime);
+        } else {
+          triggerSound(paramSlot, 0, null, 0);
+        }
+      }
+
       let toastTimer = null;
       function toast(msg, ms = 1700) {
         statusToast.textContent = msg;
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
-          statusToast.textContent = `S${String(state.selectedSound + 1).padStart(2, '0')} • ${SOUND_NAMES[state.selectedSound]}`;
+          const sIdx = state.padSampleIdx[state.selectedSound];
+          statusToast.textContent = `S${String(state.selectedSound + 1).padStart(2, '0')} • ${SAMPLE_FILES[sIdx]}`;
         }, ms);
       }
 
@@ -931,6 +1080,7 @@
           for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
 
           audioCtx.onstatechange = syncAudioBanner;
+          decodeAllPendingBuffers();
           startVisualizerLoop();
         }
         if (audioCtx.state === 'suspended') {
@@ -938,6 +1088,74 @@
         }
         syncAudioBanner();
       }
+
+      async function decodeAllPendingBuffers() {
+        if (!audioCtx) return;
+        for (let i = 0; i < SAMPLE_FILES.length; i++) {
+          if (rawPo133ArrayBuffers[i] && !po133Buffers[i]) {
+            try {
+              po133Buffers[i] = await audioCtx.decodeAudioData(rawPo133ArrayBuffers[i].slice(0));
+            } catch {}
+          }
+        }
+        recountLoadedWavs();
+        updateUI();
+        renderSamplesDrawer();
+      }
+
+      function recountLoadedWavs() {
+        let count = 0;
+        for (let i = 0; i < SAMPLE_FILES.length; i++) {
+          if (po133Buffers[i] || rawPo133ArrayBuffers[i]) count++;
+        }
+        loadedWavCount = count;
+      }
+
+      async function autoFetchPO133Samples() {
+        await Promise.all(SAMPLE_FILES.map(async (filename, idx) => {
+          const url = `PO133/${encodeURIComponent(filename)}`;
+          try {
+            const res = await fetch(url, { cache: 'no-store' });
+            if (!res.ok) return;
+            const ab = await res.arrayBuffer();
+            rawPo133ArrayBuffers[idx] = ab;
+            if (audioCtx) {
+              try {
+                po133Buffers[idx] = await audioCtx.decodeAudioData(ab.slice(0));
+              } catch {}
+            }
+          } catch {
+            // Silently fall back to Web Audio arcade synth
+          }
+        }));
+        recountLoadedWavs();
+        toast(loadedWavCount > 0 ? `Loaded ${loadedWavCount}/51 WAVs from PO133/` : 'Using Arcade Synth fallback');
+        updateUI();
+        renderSamplesDrawer();
+      }
+
+      // Local Folder Picker (<input type="file" webkitdirectory>) for file:// usage
+      document.getElementById('folderPickerInput').addEventListener('change', async (e) => {
+        ensureAudio();
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        let matched = 0;
+        for (const file of files) {
+          const idx = SAMPLE_FILES.findIndex(name => name.toLowerCase() === file.name.toLowerCase());
+          if (idx !== -1) {
+            try {
+              const ab = await file.arrayBuffer();
+              rawPo133ArrayBuffers[idx] = ab;
+              po133Buffers[idx] = await audioCtx.decodeAudioData(ab.slice(0));
+              matched++;
+            } catch {}
+          }
+        }
+        recountLoadedWavs();
+        toast(matched > 0 ? `Loaded ${matched} WAVs from folder!` : 'No 636-687 sample_01.wav found');
+        updateUI();
+        renderSamplesDrawer();
+      });
 
       function syncAudioBanner() {
         const locked = !audioCtx || audioCtx.state === 'suspended';
@@ -1099,7 +1317,8 @@
         vf.connect(vg).connect(masterFilter);
 
         const isReverse = state.activeFx === 14;
-        const buf = state.samples[slot];
+        // Priority: 1) Live mic recording for slot, 2) Loaded PO133/ WAV sample, 3) Web Audio synth fallback
+        const buf = state.samples[slot] || po133Buffers[state.padSampleIdx[slot]];
 
         if (buf) {
           const src = audioCtx.createBufferSource();
@@ -1644,6 +1863,7 @@
           bpm: state.bpm,
           swing: state.swing,
           params: state.params,
+          padSampleIdx: state.padSampleIdx,
           patterns: state.patterns
         }, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -1669,6 +1889,7 @@
             if (d.bpm) state.bpm = d.bpm;
             if (typeof d.swing === 'number') state.swing = d.swing;
             if (Array.isArray(d.params)) state.params = d.params;
+            if (Array.isArray(d.padSampleIdx)) state.padSampleIdx = d.padSampleIdx;
             if (Array.isArray(d.patterns)) state.patterns = d.patterns;
             toast('Kit imported!');
             updateUI();
@@ -1685,6 +1906,7 @@
         state.swing = 0;
         state.patternChain = [0];
         state.currentPattern = 0;
+        state.padSampleIdx = Array.from({ length: 16 }, (_, i) => i);
         state.params = Array.from({ length: 16 }, () => ({
           pitch: 0.5, volume: 0.85, cutoff: 0.5, res: 0.2, trimStart: 0.0, trimLen: 1.0
         }));
@@ -1696,6 +1918,8 @@
       // UI Sync
       function updateUI() {
         const isMel = state.selectedSound < 8;
+        const sIdx = state.padSampleIdx[state.selectedSound];
+        const hasWav = !!(state.samples[state.selectedSound] || po133Buffers[sIdx] || rawPo133ArrayBuffers[sIdx]);
         const track = state.patterns[state.currentPattern][state.selectedSound];
         const hasLock = track.some(st => st && (st.pitch !== null || st.vol !== null));
 
@@ -1717,8 +1941,8 @@
 
         lcdSound.textContent = `S${String(state.selectedSound + 1).padStart(2, '0')}`;
         lcdPattern.textContent = `P${String(state.currentPattern + 1).padStart(2, '0')}`;
-        lcdSoundName.textContent = SOUND_NAMES[state.selectedSound];
-        lcdMem.textContent = `MEM ${getRemainingMem().toFixed(1)}s`;
+        lcdSoundName.textContent = hasWav ? SAMPLE_FILES[sIdx] : SOUND_NAMES[state.selectedSound];
+        lcdMem.textContent = loadedWavCount > 0 ? `WAV ${loadedWavCount}/51` : `MEM ${getRemainingMem().toFixed(1)}s`;
         lcdBpm.textContent = String(state.bpm);
         lcdSwing.textContent = String(state.swing);
         lcdParamMode.textContent = state.holdBpm ? 'BPM/SW' : PARAM_MODES[state.paramModeIdx];
@@ -1777,6 +2001,7 @@
 
       updateUI();
       syncAudioBanner();
+      autoFetchPO133Samples();
     })();
   </script>
 </body>
