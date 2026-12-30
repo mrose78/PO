@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PO-133 Street Fighter — Micro Sampler</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=VT323&display=swap');
+
+    :root {
+      --pcb-bg: #1a1c1d;
+      --pcb-dark: #101213;
+      --pcb-gold: #c9a65c;
+      --pcb-copper: #8c6a3e;
+      --arcade-red: #e53935;
+      --arcade-amber: #ffae00;
+      --lcd-bg: #959e86;
+      --lcd-bg-dark: #848d76;
+      --lcd-ink: #1a2016;
+      --lcd-ghost: rgba(26, 32, 22, 0.11);
+      --led-red: #ff2e2e;
+      --led-amber: #ffae00;
+      --led-off: #351616;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      background:
+        radial-gradient(circle at 50% 18%, #282424 0%, #0d0e10 100%);
+      color: #f2f2f2;
+      font-family: 'IBM Plex Mono', monospace;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Main Exposed-PCB Chassis */
+    .po-chassis {
+      position: relative;
+      width: min(95vw, 404px);
+      background: var(--pcb-bg);
+      border-radius: 16px;
+      padding: 13px 11px 15px;
+      border: 2px solid #332e2e;
+      box-shadow:
+        0 26px 64px rgba(0, 0, 0, 0.82),
+        0 0 0 1px rgba(229, 57, 53, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        inset 0 -2px 8px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    .pcb-traces {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.22;
+      background-image:
+        linear-gradient(90deg, transparent 49.3%, var(--pcb-copper) 49.6%, var(--pcb-copper) 50.4%, transparent 50.7%),
+        linear-gradient(0deg, transparent 49.3%, var(--pcb-gold) 49.6%, var(--pcb-gold) 50.4%, transparent 50.7%),
+        radial-gradient(circle at 12% 30%, var(--pcb-gold) 1.5px, transparent 2px),
+        radial-gradient(circle at 88% 50%, var(--pcb-gold) 1.5px, transparent 2px),
+        radial-gradient(circle at 26% 78%, var(--pcb-copper) 1.5px, transparent 2px),
+        radial-gradient(circle at 74% 20%, var(--arcade-red) 1.2px, transparent 2px);
+      background-size: 46px 46px, 60px 60px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+    }
+
+    .screw-hole {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #3f4248, #0d0e10 70%);
+      border: 1.5px solid #7c643b;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9);
+      position: relative;
+      z-index: 2;
+      flex-shrink: 0;
+    }
+    .screw-hole::after {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      border-radius: 50%;
+      border: 1px solid rgba(201, 166, 92, 0.35);
+    }
+
+    .smd {
+      display: inline-block;
+      width: 10px;
+      height: 5px;
+      background: #23201e;
+      border-left: 2px solid #d1c0a2;
+      border-right: 2px solid #d1c0a2;
+      border-radius: 1px;
+      box-shadow: 0 1px 1px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Olive-Grey Retro Segmented LCD */
+    .lcd-bezel {
+      position: relative;
+      z-index: 2;
+      background: #0d0e10;
+      border-radius: 8px;
+      padding: 6px;
+      border: 1px solid #443434;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.92);
+    }
+
+    .lcd-screen {
+      position: relative;
+      background: linear-gradient(160deg, var(--lcd-bg) 0%, var(--lcd-bg-dark) 100%);
+      color: var(--lcd-ink);
+      border-radius: 5px;
+      padding: 7px 9px;
+      min-height: 132px;
+      font-family: 'VT323', monospace;
+      box-shadow: inset 0 2px 8px rgba(26, 32, 22, 0.28);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .lcd-screen::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image: radial-gradient(rgba(26, 32, 22, 0.08) 0.7px, transparent 0.7px);
+      background-size: 3px 3px;
+    }
+
+    .lcd-badge {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 7.5px;
+      font-weight: 700;
+      padding: 1px 3.5px;
+      border-radius: 2px;
+      letter-spacing: 0.04em;
+      border: 1px solid var(--lcd-ghost);
+      color: var(--lcd-ghost);
+      line-height: 1.25;
+    }
+    .lcd-badge.active {
+      background: var(--lcd-ink);
+      color: var(--lcd-bg);
+      border-color: var(--lcd-ink);
+    }
+
+    .lcd-digit {
+      font-size: 30px;
+      line-height: 0.88;
+      letter-spacing: 1px;
+    }
+
+    .meter-bar {
+      width: 5px;
+      height: 10px;
+      background: var(--lcd-ghost);
+      border-radius: 1px;
+    }
+    .meter-bar.on {
+      background: var(--lcd-ink);
+    }
+
+    /* Rotary Knobs A & B */
+    .knob-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      touch-action: none;
+    }
+    .knob {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, #40434a, #141619 72%);
+      border: 2px solid #595d66;
+      box-shadow:
+        0 4px 10px rgba(0, 0, 0, 0.75),
+        inset 0 1px 1px rgba(255, 255, 255, 0.22);
+      position: relative;
+      cursor: ns-resize;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+    .knob::after {
+      content: '';
+      position: absolute;
+      inset: 5px;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 255, 255, 0.14);
+    }
+    .knob-indicator {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      width: 3px;
+      height: 10px;
+      background: #ffcf5c;
+      border-radius: 2px;
+      transform-origin: center 16px;
+      transform: translateX(-50%) rotate(0deg);
+      box-shadow: 0 0 4px rgba(255, 174, 0, 0.55);
+    }
+
+    /* Tactile Micro-Switch Pads */
+    .po-btn-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .po-btn {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-width: 58px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #31343b 0%, #17191d 75%);
+      border: 2px solid #484c55;
+      box-shadow:
+        0 4px 0 #0a0b0d,
+        0 6px 12px rgba(0, 0, 0, 0.65),
+        inset 0 1px 1px rgba(255, 255, 255, 0.14);
+      color: #ececec;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      touch-action: none;
+      transition: transform 0.04s ease, box-shadow 0.04s ease, border-color 0.08s ease;
+    }
+    .po-btn:active, .po-btn.pressed {
+      transform: translateY(3px);
+      box-shadow:
+        0 1px 0 #0a0b0d,
+        0 2px 5px rgba(0, 0, 0, 0.85),
+        inset 0 1px 3px rgba(0, 0, 0, 0.72);
+      border-color: var(--arcade-red);
+    }
+    .po-btn.selected-slot {
+      border-color: var(--arcade-amber);
+      box-shadow:
+        0 4px 0 #0a0b0d,
+        0 0 9px rgba(255, 174, 0, 0.45),
+        inset 0 1px 1px rgba(255, 255, 255, 0.2);
+    }
+
+    /* Inner LED */
+    .pad-led {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--led-off);
+      border: 1px solid #140606;
+      margin-top: 2px;
+      transition: all 0.04s ease;
+    }
+    .pad-led.on {
+      background: var(--led-red);
+      box-shadow: 0 0 7px var(--led-red), 0 0 2px #ffb4b4;
+    }
+    .pad-led.lock {
+      background: var(--led-amber);
+      box-shadow: 0 0 8px var(--led-amber), 0 0 2px #fff2cc;
+    }
+    .pad-led.playhead {
+      background: #ffffff;
+      box-shadow: 0 0 9px #ff2e2e, 0 0 5px #ffffff;
+    }
+
+    .fn-led {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--led-off);
+      border: 1px solid #1a0b0b;
+      transition: all 0.05s ease;
+    }
+    .fn-led.on {
+      background: var(--led-red);
+      box-shadow: 0 0 8px var(--led-red), 0 0 3px #ff9a9a;
+    }
+    .fn-led.amber {
+      background: var(--led-amber);
+      box-shadow: 0 0 8px var(--led-amber), 0 0 3px #ffe6a8;
+    }
+
+    /* Function Buttons */
+    .po-fn-btn {
+      width: 100%;
+      height: 36px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 35% 25%, #383b43 0%, #191b20 80%);
+      border: 1.5px solid #565a64;
+      box-shadow:
+        0 3px 0 #0a0b0d,
+        0 4px 8px rgba(0, 0, 0, 0.6),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      color: #f3f3f3;
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: lowercase;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      transition: transform 0.04s ease, box-shadow 0.04s ease, border-color 0.08s ease;
+    }
+    .po-fn-btn:active, .po-fn-btn.active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #0a0b0d, inset 0 1px 3px rgba(0, 0, 0, 0.75);
+      border-color: var(--arcade-red);
+      color: #ffffff;
+    }
+    .po-fn-btn.rec-active {
+      border-color: #ff2e2e;
+      box-shadow: 0 1px 0 #0a0b0d, 0 0 10px rgba(255, 46, 46, 0.7);
+      color: #ff9c9c;
+    }
+
+    .silk-label {
+      font-size: 6.5px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: rgba(242, 242, 242, 0.85);
+      text-transform: uppercase;
+      line-height: 1;
+    }
+    .silk-sub {
+      font-size: 6px;
+      color: rgba(255, 174, 0, 0.92);
+      letter-spacing: 0.03em;
+      line-height: 1;
+    }
+
+    /* Slide-Up Manual Modal */
+    .manual-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(8, 9, 11, 0.84);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .manual-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .manual-sheet {
+      width: min(100vw, 436px);
+      max-height: 85dvh;
+      background: var(--pcb-bg);
+      border: 2px solid #3c3434;
+      border-bottom: none;
+      border-radius: 18px 18px 0 0;
+      box-shadow: 0 -18px 48px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      transform: translateY(24px);
+      transition: transform 0.22s ease;
+      overflow: hidden;
+    }
+    .manual-overlay.open .manual-sheet {
+      transform: translateY(0);
+    }
+    .manual-tab {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 6px 9px;
+      border-radius: 6px;
+      background: #101113;
+      border: 1px solid #34373e;
+      color: #a3a3a3;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .manual-tab.active {
+      background: var(--lcd-bg);
+      color: var(--lcd-ink);
+      border-color: var(--lcd-bg);
+    }
+    .manual-card {
+      background: #121416;
+      border: 1px solid #2b2e34;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+  </style>
+</head>
+<body class="py-3 px-2">
+
+  <!-- AUTO-HIDING MOBILE AUDIO UNLOCK BANNER -->
+  <button id="audioUnlockBanner" type="button"
+    class="mb-2 w-[min(95vw,404px)] px-3 py-2 rounded-lg bg-red-500/15 border border-red-400/75 text-amber-200 text-[10px] font-bold tracking-[0.08em] uppercase flex items-center justify-between gap-2 shadow-lg active:scale-[0.99] transition">
+    <span class="flex items-center gap-2">
+      <span class="inline-block w-2 h-2 rounded-full bg-red-400 animate-pulse"></span>
+      Tap to enable audio
+    </span>
+    <span class="text-[8px] text-amber-300/80 font-mono">iOS: Silent OFF</span>
+  </button>
+
+  <!-- PO-133 STREET FIGHTER EXPOSED-PCB CHASSIS -->
+  <div class="po-chassis" id="poChassis">
+    <div class="pcb-traces"></div>
+
+    <!-- Top Screws & Arcade Silkscreen Header -->
+    <div class="relative z-10 flex items-center justify-between mb-1.5 px-1">
+      <div class="screw-hole"></div>
+      <div class="flex flex-col items-center leading-tight">
+        <div class="flex items-center gap-1.5">
+          <span class="smd"></span>
+          <span class="text-[10px] font-bold tracking-[0.16em] text-white">PO-133 <span class="text-[#ff4c4c]">STREET FIGHTER</span></span>
+          <span class="smd"></span>
+        </div>
+        <div class="text-[7px] font-bold tracking-[0.2em] text-amber-400/95 uppercase mt-0.5">
+          CAPCOM EDITION &bull; MICRO SAMPLER
+        </div>
+      </div>
+      <div class="screw-hole"></div>
+    </div>
+
+    <!-- RETRO OLIVE-GREY SEGMENTED LCD -->
+    <div class="lcd-bezel mb-2.5">
+      <div class="lcd-screen">
+        <!-- Top Status Badges -->
+        <div class="flex items-center justify-between gap-1 z-10">
+          <div class="flex items-center gap-[3px] flex-wrap">
+            <span id="badgeMel" class="lcd-badge active">MEL</span>
+            <span id="badgeDrm" class="lcd-badge">DRM</span>
+            <span id="badgeRec" class="lcd-badge">REC</span>
+            <span id="badgeWrite" class="lcd-badge">WRITE</span>
+            <span id="badgeFx" class="lcd-badge">FX</span>
+            <span id="badgePlay" class="lcd-badge">PLAY</span>
+            <span id="badgeChn" class="lcd-badge">CHN</span>
+            <span id="badgeLock" class="lcd-badge">LOCK</span>
+          </div>
+          <span id="lcdMult" class="hidden text-[10px] font-mono font-bold px-1 rounded bg-[#1a2016] text-[#959e86]">x1</span>
+        </div>
+
+        <!-- Middle Row: Slot / Pattern + Animated Stick-Fighter Canvas -->
+        <div class="flex items-center justify-between my-1 z-10 gap-2">
+          <div class="flex items-baseline gap-2.5">
+            <div>
+              <div class="text-[7.5px] font-mono font-bold tracking-widest opacity-70">SLOT</div>
+              <div id="lcdSound" class="lcd-digit">S01</div>
+            </div>
+            <div>
+              <div class="text-[7.5px] font-mono font-bold tracking-widest opacity-70">PTN</div>
+              <div id="lcdPattern" class="lcd-digit">P01</div>
+            </div>
+          </div>
+
+          <!-- Pixelated Arcade Fighter Throwing Fireball Pulse -->
+          <canvas id="fighterCanvas" width="132" height="48" class="w-[124px] h-[46px] rounded border border-[#1a2016]/25"></canvas>
+        </div>
+
+        <!-- Sound Name + 40.0s Sample Memory -->
+        <div class="flex items-center justify-between text-[10px] font-mono font-bold z-10 mb-0.5">
+          <span id="lcdSoundName" class="truncate max-w-[165px]">SF LEAD</span>
+          <span id="lcdMem">MEM 40.0s</span>
+        </div>
+
+        <!-- Bottom LCD Info Row: BPM, Swing, Param Mode, Mic/Out Level Meter -->
+        <div class="flex items-center justify-between z-10 border-t border-[#1a2016]/20 pt-1 text-[10px] font-mono font-bold">
+          <div class="flex items-center gap-2">
+            <span>BPM <span id="lcdBpm">128</span></span>
+            <span>SW <span id="lcdSwing">0</span>%</span>
+          </div>
+          <span id="lcdParamMode" class="px-1 rounded bg-[#1a2016]/15">TONE</span>
+          <div class="flex items-center gap-[2px]" id="lcdMeter" title="Input / Output Level">
+            <div class="meter-bar"></div>
+            <div class="meter-bar"></div>
+            <div class="meter-bar"></div>
+            <div class="meter-bar"></div>
+            <div class="meter-bar"></div>
+            <div class="meter-bar"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOP ROW: [sound], [pattern], [bpm], Knob A, Knob B -->
+    <div class="relative z-10 grid grid-cols-5 gap-2 items-center mb-2.5 px-0.5">
+      <div class="flex flex-col items-center gap-1">
+        <button id="btnSound" class="po-fn-btn" aria-label="Sound Select">sound</button>
+        <span class="silk-label">1-16</span>
+      </div>
+      <div class="flex flex-col items-center gap-1">
+        <button id="btnPattern" class="po-fn-btn" aria-label="Pattern Select & Chain">pattern</button>
+        <span class="silk-label">chain</span>
+      </div>
+      <div class="flex flex-col items-center gap-1">
+        <button id="btnBpm" class="po-fn-btn" aria-label="BPM Swing and Roll">bpm</button>
+        <span class="silk-label">sw / xN</span>
+      </div>
+      <div class="knob-wrap" id="knobAWrap">
+        <div class="knob" id="knobA" role="slider" aria-label="Knob A">
+          <div class="knob-indicator" id="knobAInd"></div>
+        </div>
+        <span id="knobALabel" class="silk-label">A:PTCH</span>
+      </div>
+      <div class="knob-wrap" id="knobBWrap">
+        <div class="knob" id="knobB" role="slider" aria-label="Knob B">
+          <div class="knob-indicator" id="knobBInd"></div>
+        </div>
+        <span id="knobBLabel" class="silk-label">B:VOL</span>
+      </div>
+    </div>
+
+    <!-- MAIN 4x4 PAD MATRIX + RIGHT COLUMN FUNCTION BUTTONS -->
+    <div class="relative z-10 grid grid-cols-5 gap-2 items-start">
+      <div class="col-span-4 grid grid-cols-4 gap-y-2.5 gap-x-2" id="padGrid">
+        <!-- 16 Pads injected by JS -->
+      </div>
+
+      <!-- Right Column: record, FX, play, write -->
+      <div class="col-span-1 flex flex-col justify-between gap-2.5 pt-1">
+        <div class="flex flex-col items-center gap-1">
+          <div class="fn-led" id="ledRec"></div>
+          <button id="btnRecord" class="po-fn-btn" aria-label="Record Microphone">record</button>
+          <span class="silk-sub">+1-16</span>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <div class="fn-led" id="ledFx"></div>
+          <button id="btnFx" class="po-fn-btn" aria-label="FX and Parameter Cycle">FX</button>
+          <span class="silk-sub">tap/hold</span>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <div class="fn-led" id="ledPlay"></div>
+          <button id="btnPlay" class="po-fn-btn" aria-label="Play Stop">play</button>
+          <span class="silk-sub">run</span>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <div class="fn-led" id="ledWrite"></div>
+          <button id="btnWrite" class="po-fn-btn" aria-label="Write Step Mode">write</button>
+          <span class="silk-sub">step</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM STRIP: Melodic / Drum Bank Tags & Corner Screws -->
+    <div class="relative z-10 flex items-center justify-between mt-3.5 pt-2 border-t border-neutral-800 px-1">
+      <div class="screw-hole"></div>
+      <div class="flex items-center gap-2 text-[7.5px] font-bold tracking-wider">
+        <span id="bankMelTag" class="px-1.5 py-0.5 rounded bg-neutral-900 border border-red-500/70 text-red-300">1-8 MEL</span>
+        <span class="smd"></span>
+        <span id="bankDrmTag" class="px-1.5 py-0.5 rounded bg-neutral-900 border border-neutral-700 text-neutral-500">9-16 DRM/FX</span>
+      </div>
+      <div class="screw-hole"></div>
+    </div>
+  </div>
+
+  <!-- PO-133 UTILITY BAR BELOW PCB BEZEL -->
+  <div class="mt-2.5 w-[min(95vw,404px)] flex flex-col gap-1.5 px-1 text-[10px] text-neutral-400">
+    <div class="flex items-center justify-between gap-2">
+      <span id="statusToast" class="truncate text-amber-300/90">Tap any pad to wake audio</span>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <a href="index.html"
+          class="px-2.5 py-1 rounded bg-neutral-900 border border-neutral-600 hover:border-amber-400 text-neutral-200 font-bold tracking-wider uppercase no-underline transition">
+          HOME
+        </a>
+        <button id="btnOpenManual" type="button"
+          class="px-2.5 py-1 rounded bg-red-500/15 border border-red-400/65 hover:border-amber-300 text-amber-200 font-bold tracking-wider uppercase transition">
+          GUIDE / MANUAL
+        </button>
+      </div>
+    </div>
+    <div class="flex items-center justify-end gap-1.5 flex-wrap">
+      <span id="paramReadoutBar" class="mr-auto text-[9px] font-mono text-neutral-400">P:+0 V:85</span>
+      <button id="btnExport" class="px-2 py-1 rounded bg-neutral-900 border border-neutral-700 hover:border-neutral-500 text-neutral-300 transition">Export Kit</button>
+      <button id="btnImport" class="px-2 py-1 rounded bg-neutral-900 border border-neutral-700 hover:border-neutral-500 text-neutral-300 transition">Import Kit</button>
+      <button id="btnReset" class="px-2 py-1 rounded bg-neutral-900 border border-red-900/60 hover:border-red-500 text-red-300 transition">Reset</button>
+    </div>
+  </div>
+  <input type="file" id="importFileInput" accept="application/json" class="hidden" />
+
+  <!-- SLIDE-UP 6-TAB HARDWARE MANUAL MODAL -->
+  <div id="manualOverlay" class="manual-overlay" role="dialog" aria-modal="true" aria-labelledby="manualTitle">
+    <div class="manual-sheet">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-neutral-800 bg-[#141212]">
+        <div>
+          <div id="manualTitle" class="text-[11px] font-bold tracking-[0.15em] text-neutral-100 uppercase">
+            PO-133 <span class="text-[#ff4c4c]">STREET FIGHTER</span> Manual
+          </div>
+          <div class="text-[9px] text-amber-400/90 tracking-wider uppercase">Capcom Edition Micro Sampler</div>
+        </div>
+        <button id="btnCloseManual" type="button" aria-label="Close Manual"
+          class="w-9 h-9 rounded-full bg-neutral-900 border border-neutral-600 hover:border-red-400 text-neutral-100 font-bold text-sm flex items-center justify-center active:scale-95 transition">
+          X
+        </button>
+      </div>
+
+      <div class="flex items-center gap-1.5 px-3 py-2 overflow-x-auto border-b border-neutral-800 bg-[#151415]" id="manualTabs">
+        <button type="button" class="manual-tab active" data-tab="start">1. Start</button>
+        <button type="button" class="manual-tab" data-tab="slots">2. Slots &amp; Mic</button>
+        <button type="button" class="manual-tab" data-tab="seq">3. Sequencer</button>
+        <button type="button" class="manual-tab" data-tab="knobs">4. Knobs A/B</button>
+        <button type="button" class="manual-tab" data-tab="fx">5. 15 Punch FX</button>
+        <button type="button" class="manual-tab" data-tab="save">6. Save / Reset</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-2.5 text-[11px] leading-relaxed text-neutral-200" id="manualContent">
+        <div class="manual-panel space-y-2" data-panel="start">
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] mb-1">Unlock Mobile Audio</div>
+            <p class="text-neutral-300">Tap the <strong class="text-red-300">Tap to enable audio</strong> banner or any pad (1–16). On iPhone/iPad, flip the physical <strong class="text-white">Silent</strong> switch OFF.</p>
+          </div>
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] mb-1">Starter Arcade Beats</div>
+            <p class="text-neutral-300">Press <strong class="text-white">play</strong> to hear <strong class="text-white">P01</strong>. Hold <strong class="text-white">pattern</strong> + tap <strong class="text-white">2</strong> or <strong class="text-white">3</strong> for additional pre-loaded arcade grooves.</p>
+          </div>
+        </div>
+
+        <div class="manual-panel hidden space-y-2" data-panel="slots">
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] mb-1">Melodic Bank (1–8) &amp; Drum/FX Bank (9–16)</div>
+            <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px] text-neutral-300 mt-1">
+              <div><strong class="text-white">1</strong> SF LEAD</div><div><strong class="text-white">9</strong> SF KICK</div>
+              <div><strong class="text-white">2</strong> RYU BASS</div><div><strong class="text-white">10</strong> SF SNARE</div>
+              <div><strong class="text-white">3</strong> CHUN ARP</div><div><strong class="text-white">11</strong> CLOSED HAT</div>
+              <div><strong class="text-white">4</strong> GUILE PAD</div><div><strong class="text-white">12</strong> OPEN HAT</div>
+              <div><strong class="text-white">5</strong> BLANKA ZAP</div><div><strong class="text-white">13</strong> PUNCH HIT</div>
+              <div><strong class="text-white">6</strong> KEN STAB</div><div><strong class="text-white">14</strong> UPPERCUT</div>
+              <div><strong class="text-white">7</strong> M.BISON</div><div><strong class="text-white">15</strong> K.O. BLAST</div>
+              <div><strong class="text-white">8</strong> COIN/FX</div><div><strong class="text-white">16</strong> FIREBALL</div>
+            </div>
+          </div>
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] mb-1">Live Mic Sampling &amp; 40s Memory</div>
+            <p class="text-neutral-300">Hold <strong class="text-red-300">record</strong> + hold any pad (<strong class="text-white">1–16</strong>) to sample from your microphone. The <strong class="text-white">MEM 40.0s</strong> counter updates live. Melodic slots (1–8) map chromatically; drum slots (9–16) auto-slice into 16 chops.</p>
+          </div>
+        </div>
+
+        <div class="manual-panel hidden space-y-2" data-panel="seq">
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] mb-1">Write Steps, Rolls &amp; P-Locks</div>
+            <p class="text-neutral-300">Tap <strong class="text-white">write</strong> to toggle step programming. Hold an active step pad and turn <strong class="text-white">Knob A/B</strong> to parameter-lock it (<strong class="text-amber-300">LOCK</strong> badge lights up). Hold a step pad and tap <strong class="text-white">bpm</strong> to cycle roll multipliers (<strong class="text-white">x1, x2, x3, x4, x6, x8</strong>).</p>
+          </div>
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] mb-1">Chains, Copy &amp; Clear</div>
+            <p class="text-neutral-300">Hold <strong class="text-white">pattern</strong> + tap pads to switch or chain patterns. Hold <strong class="text-white">write + pattern + pad 1–16</strong> to copy the current pattern to that slot. Hold <strong class="text-red-300">record + pattern</strong> to clear the current pattern.</p>
+          </div>
+        </div>
+
+        <div class="manual-panel hidden space-y-2" data-panel="knobs">
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] mb-1">Tap FX to Cycle Parameter Pages</div>
+            <p class="text-neutral-300">Quick-tap <strong class="text-white">FX</strong> to cycle between 3 parameter pages for the selected slot:</p>
+            <div class="mt-1.5 space-y-1 text-[10px] text-neutral-300">
+              <div><strong class="text-amber-200">TONE:</strong> Knob A = Pitch (-12..+12) &bull; Knob B = Volume</div>
+              <div><strong class="text-amber-200">FILTER:</strong> Knob A = LP/HP Cutoff &bull; Knob B = Resonance</div>
+              <div><strong class="text-amber-200">TRIM:</strong> Knob A = Sample Start &bull; Knob B = Length</div>
+            </div>
+          </div>
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] mb-1">Tempo &amp; Swing</div>
+            <p class="text-neutral-300">Tap <strong class="text-white">bpm</strong> to cycle 96 / 128 / 140 / 160 BPM. Hold <strong class="text-white">bpm</strong> + drag <strong class="text-white">Knob A</strong> (Swing 0–50%) or <strong class="text-white">Knob B</strong> (fine BPM 60–200).</p>
+          </div>
+        </div>
+
+        <div class="manual-panel hidden space-y-2" data-panel="fx">
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] mb-1">Hold FX + Pad 1–16</div>
+            <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px] text-neutral-300 mt-1">
+              <div><strong class="text-white">1</strong> Loop 16</div><div><strong class="text-white">9</strong> Stutter 4</div>
+              <div><strong class="text-white">2</strong> Loop 12</div><div><strong class="text-white">10</strong> Stutter 3</div>
+              <div><strong class="text-white">3</strong> Loop Short</div><div><strong class="text-white">11</strong> Scratch</div>
+              <div><strong class="text-white">4</strong> Loop Shorter</div><div><strong class="text-white">12</strong> Scratch Fast</div>
+              <div><strong class="text-white">5</strong> Unison</div><div><strong class="text-white">13</strong> 6/8 Quantize</div>
+              <div><strong class="text-white">6</strong> Unison Low</div><div><strong class="text-white">14</strong> Retrigger Ptn</div>
+              <div><strong class="text-white">7</strong> Octave Up</div><div><strong class="text-white">15</strong> Reverse</div>
+              <div><strong class="text-white">8</strong> Octave Down</div><div><strong class="text-amber-200">16</strong> No Effect</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="manual-panel hidden space-y-2" data-panel="save">
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] mb-1">Export / Import Kit JSON</div>
+            <p class="text-neutral-300">Save your BPM, swing, patterns, parameter locks, and sound settings with <strong class="text-white">Export Kit</strong>, and reload them anytime with <strong class="text-white">Import Kit</strong>.</p>
+          </div>
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] mb-1">Factory Reset</div>
+            <p class="text-neutral-300">Tap <strong class="text-red-300">Reset</strong> to clear custom mic recordings and restore the default Street Fighter arcade starter beats on P01–P03.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * PO-133 Street Fighter Edition — Web Audio Micro-Sampler & Sequencer
+     */
+    (function () {
+      const SOUND_NAMES = [
+        'SF LEAD', 'RYU BASS', 'CHUN ARP', 'GUILE PAD',
+        'BLANKA ZAP', 'KEN STAB', 'M.BISON', 'COIN/FX',
+        'SF KICK', 'SF SNARE', 'CLOSED HAT', 'OPEN HAT',
+        'PUNCH HIT', 'UPPERCUT', 'K.O. BLAST', 'FIREBALL'
+      ];
+
+      const FX_NAMES = [
+        'LOOP16', 'LOOP12', 'LP-SH', 'LP-XS',
+        'UNISN', 'UNI-LO', 'OCT+1', 'OCT-1',
+        'STUT4', 'STUT3', 'SCRAT', 'SCRT2',
+        '6/8 Q', 'RETRG', 'REVRS', 'CLEAR'
+      ];
+
+      const PARAM_MODES = ['TONE', 'FILTER', 'TRIM'];
+      const MULT_STEPS = [1, 2, 3, 4, 6, 8];
+      const MEL_NOTES = [0, 2, 3, 5, 7, 10, 12, 14, 15, 17, 19, 22, 24, -12, -5, -2];
+      const MAX_MEM_SEC = 40.0;
+
+      function emptyPatterns() {
+        return Array.from({ length: 16 }, () =>
+          Array.from({ length: 16 }, () => Array(16).fill(null))
+        );
+      }
+
+      const mkStep = (val = 0, mult = 1, pitch = null, vol = null) =>
+        ({ val, mult, pitch, vol });
+
+      const state = {
+        selectedSound: 0,
+        currentPattern: 0,
+        patternChain: [0],
+        chainPos: 0,
+        chainBuf: [],
+        bpm: 128,
+        swing: 0,
+        isPlaying: false,
+        isWriteMode: false,
+        holdSound: false,
+        holdPattern: false,
+        holdBpm: false,
+        holdRecord: false,
+        holdFx: false,
+        heldStep: null,
+        activeFx: null, // 0..14 (15 = clear)
+        paramModeIdx: 0, // 0: TONE, 1: FILTER, 2: TRIM
+        currentStep: -1,
+        params: Array.from({ length: 16 }, () => ({
+          pitch: 0.5,
+          volume: 0.85,
+          cutoff: 0.5,   // 0..0.48 LP, 0.48..0.52 open, 0.52..1 HP
+          res: 0.2,
+          trimStart: 0.0,
+          trimLen: 1.0
+        })),
+        patterns: emptyPatterns(),
+        samples: Array(16).fill(null)
+      };
+
+      function seedStarterPatterns() {
+        state.patterns = emptyPatterns();
+        // P01: Classic 90s Arcade Beat
+        const p1 = state.patterns[0];
+        [0, 4, 8, 12].forEach(s => p1[8][s] = mkStep(0)); // SF KICK
+        [4, 12].forEach(s => p1[9][s] = mkStep(0));       // SF SNARE
+        [0, 2, 4, 6, 8, 10, 12, 14].forEach(s => p1[10][s] = mkStep(0)); // CLOSED HAT
+        p1[11][14] = mkStep(0);                           // OPEN HAT
+        p1[1][0] = mkStep(0); p1[1][3] = mkStep(3); p1[1][6] = mkStep(5); p1[1][10] = mkStep(2); p1[1][14] = mkStep(4); // RYU BASS
+        p1[0][0] = mkStep(0); p1[0][6] = mkStep(4); p1[0][12] = mkStep(6); // SF LEAD
+        p1[15][15] = mkStep(0);                           // FIREBALL turn-around
+
+        // P02: Uppercut Breakbeat
+        const p2 = state.patterns[1];
+        [0, 3, 6, 10].forEach(s => p2[8][s] = mkStep(0));
+        [4, 12].forEach(s => p2[9][s] = mkStep(0));
+        p2[12][2] = mkStep(0); p2[12][11] = mkStep(0);    // PUNCH HIT
+        p2[13][14] = mkStep(0);                           // UPPERCUT
+        for (let s = 0; s < 16; s += 2) p2[10][s] = mkStep(0);
+        p2[2][0] = mkStep(0); p2[2][4] = mkStep(4); p2[2][8] = mkStep(5); p2[2][12] = mkStep(7); // CHUN ARP
+
+        // P03: Boss Stage Groove
+        const p3 = state.patterns[2];
+        [0, 4, 8, 12].forEach(s => p3[8][s] = mkStep(0));
+        [4, 12].forEach(s => p3[9][s] = mkStep(0));
+        p3[6][0] = mkStep(0); p3[6][8] = mkStep(2);       // M.BISON
+        p3[5][3] = mkStep(0); p3[5][11] = mkStep(4);      // KEN STAB
+        p3[14][15] = mkStep(0);                           // K.O. BLAST
+        p3[7][7] = mkStep(0);                             // COIN/FX
+      }
+      seedStarterPatterns();
+
+      // Web Audio Nodes
+      let audioCtx = null;
+      let masterFilter = null;
+      let masterGain = null;
+      let masterAnalyser = null;
+      let noiseBuf = null;
+      let mediaStream = null;
+      let mediaRecorder = null;
+      let micAnalyser = null;
+      let micChunks = [];
+      let isRecording = false;
+      let recSlot = null;
+      let recStartTime = 0;
+      let schedulerTimer = null;
+      let fxRepeatTimer = null;
+      let fxDidHoldAction = false;
+      let lastHit = { slot: 0, val: 0 };
+      let animRaf = null;
+      let fireballPhase = 0;
+
+      // DOM Refs
+      const audioUnlockBanner = document.getElementById('audioUnlockBanner');
+      const padGrid = document.getElementById('padGrid');
+      const fighterCanvas = document.getElementById('fighterCanvas');
+      const fCtx = fighterCanvas.getContext('2d');
+      const lcdSound = document.getElementById('lcdSound');
+      const lcdPattern = document.getElementById('lcdPattern');
+      const lcdSoundName = document.getElementById('lcdSoundName');
+      const lcdMem = document.getElementById('lcdMem');
+      const lcdBpm = document.getElementById('lcdBpm');
+      const lcdSwing = document.getElementById('lcdSwing');
+      const lcdParamMode = document.getElementById('lcdParamMode');
+      const lcdMult = document.getElementById('lcdMult');
+      const lcdMeterBars = Array.from(document.querySelectorAll('#lcdMeter .meter-bar'));
+      const paramReadoutBar = document.getElementById('paramReadoutBar');
+      const statusToast = document.getElementById('statusToast');
+      const bankMelTag = document.getElementById('bankMelTag');
+      const bankDrmTag = document.getElementById('bankDrmTag');
+
+      const badgeMel = document.getElementById('badgeMel');
+      const badgeDrm = document.getElementById('badgeDrm');
+      const badgeRec = document.getElementById('badgeRec');
+      const badgeWrite = document.getElementById('badgeWrite');
+      const badgeFx = document.getElementById('badgeFx');
+      const badgePlay = document.getElementById('badgePlay');
+      const badgeChn = document.getElementById('badgeChn');
+      const badgeLock = document.getElementById('badgeLock');
+
+      const btnSound = document.getElementById('btnSound');
+      const btnPattern = document.getElementById('btnPattern');
+      const btnBpm = document.getElementById('btnBpm');
+      const btnRecord = document.getElementById('btnRecord');
+      const btnFx = document.getElementById('btnFx');
+      const btnPlay = document.getElementById('btnPlay');
+      const btnWrite = document.getElementById('btnWrite');
+
+      const ledRec = document.getElementById('ledRec');
+      const ledFx = document.getElementById('ledFx');
+      const ledPlay = document.getElementById('ledPlay');
+      const ledWrite = document.getElementById('ledWrite');
+
+      const knobA = document.getElementById('knobA');
+      const knobB = document.getElementById('knobB');
+      const knobAInd = document.getElementById('knobAInd');
+      const knobBInd = document.getElementById('knobBInd');
+      const knobALabel = document.getElementById('knobALabel');
+      const knobBLabel = document.getElementById('knobBLabel');
+
+      // Manual Modal
+      const manualOverlay = document.getElementById('manualOverlay');
+      document.getElementById('btnOpenManual').addEventListener('click', () => manualOverlay.classList.add('open'));
+      document.getElementById('btnCloseManual').addEventListener('click', () => manualOverlay.classList.remove('open'));
+      manualOverlay.addEventListener('click', (e) => { if (e.target === manualOverlay) manualOverlay.classList.remove('open'); });
+      const manualTabs = Array.from(document.querySelectorAll('#manualTabs .manual-tab'));
+      const manualPanels = Array.from(document.querySelectorAll('#manualContent .manual-panel'));
+      manualTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          const target = tab.dataset.tab;
+          manualTabs.forEach(t => t.classList.toggle('active', t === tab));
+          manualPanels.forEach(p => p.classList.toggle('hidden', p.dataset.panel !== target));
+        });
+      });
+
+      let toastTimer = null;
+      function toast(msg, ms = 1700) {
+        statusToast.textContent = msg;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          statusToast.textContent = `S${String(state.selectedSound + 1).padStart(2, '0')} • ${SOUND_NAMES[state.selectedSound]}`;
+        }, ms);
+      }
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+
+          masterFilter = audioCtx.createBiquadFilter();
+          masterFilter.type = 'lowpass';
+          masterFilter.frequency.value = 19000;
+          masterFilter.Q.value = 0.7;
+
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.9;
+
+          masterAnalyser = audioCtx.createAnalyser();
+          masterAnalyser.fftSize = 64;
+
+          masterFilter.connect(masterGain);
+          masterGain.connect(masterAnalyser);
+          masterAnalyser.connect(audioCtx.destination);
+
+          const len = audioCtx.sampleRate * 0.8;
+          noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+          const d = noiseBuf.getChannelData(0);
+          for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+
+          audioCtx.onstatechange = syncAudioBanner;
+          startVisualizerLoop();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().then(syncAudioBanner).catch(() => {});
+        }
+        syncAudioBanner();
+      }
+
+      function syncAudioBanner() {
+        const locked = !audioCtx || audioCtx.state === 'suspended';
+        audioUnlockBanner.classList.toggle('hidden', !locked);
+      }
+
+      audioUnlockBanner.addEventListener('click', () => {
+        ensureAudio();
+        triggerSound(state.selectedSound, 0, null, 0);
+        toast('Audio enabled! FIGHT!');
+      });
+
+      function getRemainingMem() {
+        let used = 0;
+        for (const buf of state.samples) if (buf) used += buf.duration;
+        if (isRecording) used += (performance.now() - recStartTime) / 1000;
+        return Math.max(0, MAX_MEM_SEC - used);
+      }
+
+      // Build 4x4 Pads
+      const padButtons = [];
+      const padLeds = [];
+      for (let i = 0; i < 16; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'po-btn-cell';
+
+        const btn = document.createElement('button');
+        btn.className = 'po-btn';
+        btn.dataset.index = String(i);
+        btn.innerHTML = `
+          <span class="text-[11px] font-bold leading-none">${i + 1}</span>
+          <span class="text-[5px] tracking-tighter text-neutral-400 mt-0.5 leading-none">${FX_NAMES[i]}</span>
+          <div class="pad-led"></div>
+        `;
+        const led = btn.querySelector('.pad-led');
+
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          ensureAudio();
+          btn.classList.add('pressed');
+          handlePadDown(i);
+        });
+        const release = () => {
+          btn.classList.remove('pressed');
+          handlePadUp(i);
+        };
+        btn.addEventListener('pointerup', release);
+        btn.addEventListener('pointerleave', release);
+        btn.addEventListener('pointercancel', release);
+
+        cell.appendChild(btn);
+        padGrid.appendChild(cell);
+        padButtons.push(btn);
+        padLeds.push(led);
+      }
+
+      function handlePadDown(idx) {
+        // Copy Pattern: write + pattern + 1-16
+        if (state.isWriteMode && state.holdPattern) {
+          state.patterns[idx] = JSON.parse(JSON.stringify(state.patterns[state.currentPattern]));
+          state.currentPattern = idx;
+          toast(`Copied pattern -> P${String(idx + 1).padStart(2, '0')}`);
+          updateUI();
+          return;
+        }
+
+        // Record + Pad => Live Mic Sampling
+        if (state.holdRecord) {
+          state.selectedSound = idx;
+          startRecording(idx);
+          updateUI();
+          return;
+        }
+
+        // Sound + Pad => Select slot 1-16
+        if (state.holdSound) {
+          state.selectedSound = idx;
+          triggerSound(idx, 0, null, 0);
+          toast(`S${String(idx + 1).padStart(2, '0')}: ${SOUND_NAMES[idx]}`);
+          updateUI();
+          return;
+        }
+
+        // Pattern + Pad => Switch / Chain
+        if (state.holdPattern) {
+          state.chainBuf.push(idx);
+          state.currentPattern = idx;
+          state.patternChain = [...state.chainBuf];
+          state.chainPos = 0;
+          toast(`Chain: ${state.patternChain.map(p => 'P' + String(p + 1).padStart(2, '0')).join('→')}`);
+          updateUI();
+          return;
+        }
+
+        // FX + Pad => Punch-in FX
+        if (state.holdFx) {
+          fxDidHoldAction = true;
+          applyPunchFx(idx);
+          updateUI();
+          return;
+        }
+
+        // Write Mode => Toggle Step / Hold for P-Lock & Step Multiplier
+        if (state.isWriteMode) {
+          state.heldStep = idx;
+          const track = state.patterns[state.currentPattern][state.selectedSound];
+          if (track[idx]) {
+            track[idx] = null;
+          } else {
+            const val = state.selectedSound < 8 ? (idx % 8) : 0;
+            track[idx] = mkStep(val, 1, null, null);
+            triggerSound(state.selectedSound, val, track[idx], 0);
+          }
+          updateUI();
+          return;
+        }
+
+        // Live Play
+        triggerSound(state.selectedSound, idx, null, 0);
+        fireballPhase = 1.0;
+      }
+
+      function handlePadUp(idx) {
+        if (state.heldStep === idx) state.heldStep = null;
+        if (isRecording && recSlot === idx) stopRecording();
+        if (state.activeFx === idx) clearPunchFx();
+      }
+
+      // Trigger Voice (Custom Mic Sample or Synthesized 90s Arcade Sound)
+      function triggerSound(slot, padVal = 0, stepLock = null, timeOffset = 0) {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime + timeOffset;
+        const p = state.params[slot];
+
+        let pNorm = stepLock && stepLock.pitch !== null ? stepLock.pitch : p.pitch;
+        let vNorm = stepLock && stepLock.vol !== null ? stepLock.vol : p.volume;
+        let semiOffset = (pNorm - 0.5) * 24;
+        if (state.activeFx === 6) semiOffset += 12; // Octave Up
+        if (state.activeFx === 7) semiOffset -= 12; // Octave Down
+
+        lastHit = { slot, val: padVal };
+
+        // Per-voice LP/HP filter
+        const vf = audioCtx.createBiquadFilter();
+        if (p.cutoff < 0.48) {
+          vf.type = 'lowpass';
+          vf.frequency.setValueAtTime(140 + Math.pow(p.cutoff / 0.48, 2) * 14000, now);
+        } else if (p.cutoff > 0.52) {
+          vf.type = 'highpass';
+          vf.frequency.setValueAtTime(80 + Math.pow((p.cutoff - 0.52) / 0.48, 2) * 7500, now);
+        } else {
+          vf.type = 'lowpass';
+          vf.frequency.setValueAtTime(19000, now);
+        }
+        vf.Q.setValueAtTime(0.6 + p.res * 12, now);
+
+        const vg = audioCtx.createGain();
+        vg.gain.setValueAtTime(Math.max(0.01, vNorm), now);
+        vf.connect(vg).connect(masterFilter);
+
+        const isReverse = state.activeFx === 14;
+        const buf = state.samples[slot];
+
+        if (buf) {
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          if (slot < 8) {
+            const noteSemi = MEL_NOTES[padVal % 16] || 0;
+            src.playbackRate.setValueAtTime(Math.pow(2, (noteSemi + semiOffset) / 12), now);
+            const start = p.trimStart * buf.duration;
+            const dur = Math.max(0.04, p.trimLen * (buf.duration - start));
+            src.connect(vf);
+            src.start(now, start, dur);
+          } else {
+            const slice = buf.duration / 16;
+            const start = (padVal % 16) * slice;
+            src.playbackRate.setValueAtTime(Math.pow(2, semiOffset / 12), now);
+            src.connect(vf);
+            src.start(now, start, Math.max(0.04, slice * p.trimLen));
+          }
+          return;
+        }
+
+        if (slot < 8) {
+          const noteSemi = MEL_NOTES[padVal % 16] || 0;
+          const freq = 220 * Math.pow(2, (noteSemi + semiOffset) / 12);
+          playArcadeMelodic(slot, freq, now, vf, p.trimLen, isReverse);
+          if (state.activeFx === 4) playArcadeMelodic(slot, freq * 1.015, now, vf, p.trimLen, isReverse);
+          if (state.activeFx === 5) playArcadeMelodic(slot, freq * 0.5, now, vf, p.trimLen, isReverse);
+        } else {
+          const mult = Math.pow(2, (semiOffset + (padVal % 4) * 1.2) / 12);
+          playArcadeDrum(slot - 8, mult, now, vf, p.trimLen, isReverse);
+        }
+      }
+
+      function playArcadeMelodic(type, freq, now, dest, lenScale, rev) {
+        const dur = Math.max(0.08, 0.42 * lenScale);
+        const env = audioCtx.createGain();
+        env.connect(dest);
+
+        const setEnv = (peak, d) => {
+          if (rev) {
+            env.gain.setValueAtTime(0.001, now);
+            env.gain.exponentialRampToValueAtTime(peak, now + d);
+            env.gain.exponentialRampToValueAtTime(0.001, now + d + 0.02);
+          } else {
+            env.gain.setValueAtTime(0.001, now);
+            env.gain.linearRampToValueAtTime(peak, now + 0.008);
+            env.gain.exponentialRampToValueAtTime(0.001, now + d);
+          }
+        };
+
+        const o = audioCtx.createOscillator();
+        switch (type) {
+          case 0: // SF LEAD (punchy brass/lead)
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(freq, now);
+            setEnv(0.45, dur * 1.2);
+            o.connect(env); o.start(now); o.stop(now + dur * 1.3);
+            break;
+          case 1: // RYU BASS (heavy 90s arcade bass)
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(freq * 0.25, now);
+            setEnv(0.65, dur * 0.9);
+            o.connect(env); o.start(now); o.stop(now + dur);
+            break;
+          case 2: // CHUN ARP (bright FM pluck)
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(freq * 1.5, now);
+            setEnv(0.55, dur * 0.55);
+            o.connect(env); o.start(now); o.stop(now + dur * 0.65);
+            break;
+          case 3: // GUILE PAD (warm retro chord stab)
+            [1, 1.25, 1.5].forEach(ratio => {
+              const osc = audioCtx.createOscillator();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(freq * 0.5 * ratio, now);
+              osc.connect(env); osc.start(now); osc.stop(now + dur * 1.6);
+            });
+            setEnv(0.28, dur * 1.5);
+            break;
+          case 4: // BLANKA ZAP (resonant electric saw)
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(freq * 2.2, now);
+            o.frequency.exponentialRampToValueAtTime(Math.max(40, freq * 0.6), now + dur * 0.6);
+            setEnv(0.42, dur * 0.7);
+            o.connect(env); o.start(now); o.stop(now + dur * 0.8);
+            break;
+          case 5: // KEN STAB (sharp brassy stab)
+            o.type = 'square';
+            o.frequency.setValueAtTime(freq, now);
+            setEnv(0.38, dur * 0.65);
+            o.connect(env); o.start(now); o.stop(now + dur * 0.75);
+            break;
+          case 6: // M.BISON (dark menacing sub-saw)
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(freq * 0.18, now);
+            setEnv(0.68, dur * 1.4);
+            o.connect(env); o.start(now); o.stop(now + dur * 1.5);
+            break;
+          default: // COIN/FX (arcade power-up chime)
+            o.type = 'square';
+            o.frequency.setValueAtTime(freq * 2, now);
+            o.frequency.setValueAtTime(freq * 3, now + 0.06);
+            setEnv(0.32, 0.28 * lenScale);
+            o.connect(env); o.start(now); o.stop(now + 0.32 * lenScale);
+            break;
+        }
+      }
+
+      function playArcadeDrum(type, pitch, now, dest, lenScale, rev) {
+        switch (type) {
+          case 0: { // 9. SF KICK
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.frequency.setValueAtTime(155 * pitch, now);
+            o.frequency.exponentialRampToValueAtTime(42, now + 0.13);
+            g.gain.setValueAtTime(0.98, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.28 * lenScale);
+            o.connect(g).connect(dest); o.start(now); o.stop(now + 0.32);
+            break;
+          }
+          case 1: { // 10. SF SNARE (gated arcade snare)
+            const n = audioCtx.createBufferSource(); n.buffer = noiseBuf;
+            const f = audioCtx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1150 * pitch;
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.75, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.19 * lenScale);
+            n.connect(f).connect(g).connect(dest); n.start(now); n.stop(now + 0.22);
+            break;
+          }
+          case 2: { // 11. CLOSED HAT
+            const n = audioCtx.createBufferSource(); n.buffer = noiseBuf;
+            const f = audioCtx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 6800 * pitch;
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.38, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.055 * lenScale);
+            n.connect(f).connect(g).connect(dest); n.start(now); n.stop(now + 0.07);
+            break;
+          }
+          case 3: { // 12. OPEN HAT
+            const n = audioCtx.createBufferSource(); n.buffer = noiseBuf;
+            const f = audioCtx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 5600 * pitch;
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.4, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.34 * lenScale);
+            n.connect(f).connect(g).connect(dest); n.start(now); n.stop(now + 0.38);
+            break;
+          }
+          case 4: { // 13. PUNCH HIT
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(185 * pitch, now);
+            o.frequency.exponentialRampToValueAtTime(52, now + 0.16);
+            g.gain.setValueAtTime(0.95, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.22 * lenScale);
+            o.connect(g).connect(dest); o.start(now); o.stop(now + 0.25);
+            break;
+          }
+          case 5: { // 14. UPPERCUT (rising resonant sweep)
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(120 * pitch, now);
+            o.frequency.exponentialRampToValueAtTime(860 * pitch, now + 0.26 * lenScale);
+            g.gain.setValueAtTime(0.55, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.3 * lenScale);
+            o.connect(g).connect(dest); o.start(now); o.stop(now + 0.34);
+            break;
+          }
+          case 6: { // 15. K.O. BLAST
+            const n = audioCtx.createBufferSource(); n.buffer = noiseBuf;
+            const f = audioCtx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 3;
+            f.frequency.setValueAtTime(1800 * pitch, now);
+            f.frequency.exponentialRampToValueAtTime(220, now + 0.48 * lenScale);
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.8, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.52 * lenScale);
+            n.connect(f).connect(g).connect(dest); n.start(now); n.stop(now + 0.56);
+            break;
+          }
+          default: { // 16. FIREBALL (whoosh/filter-sweep formant wave)
+            const n = audioCtx.createBufferSource(); n.buffer = noiseBuf;
+            const f = audioCtx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 5.5;
+            f.frequency.setValueAtTime(420 * pitch, now);
+            f.frequency.exponentialRampToValueAtTime(2800 * pitch, now + 0.12);
+            f.frequency.exponentialRampToValueAtTime(520 * pitch, now + 0.38 * lenScale);
+            const g = audioCtx.createGain();
+            if (rev) {
+              g.gain.setValueAtTime(0.01, now);
+              g.gain.exponentialRampToValueAtTime(0.75, now + 0.35 * lenScale);
+            } else {
+              g.gain.setValueAtTime(0.75, now);
+              g.gain.exponentialRampToValueAtTime(0.001, now + 0.42 * lenScale);
+            }
+            n.connect(f).connect(g).connect(dest); n.start(now); n.stop(now + 0.46);
+            break;
+          }
+        }
+      }
+
+      // Live Microphone Sampling
+      async function startRecording(slot) {
+        if (isRecording) return;
+        if (getRemainingMem() < 0.2) {
+          toast('Memory full (40.0s)! Reset to clear');
+          return;
+        }
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            toast('Mic API unavailable in this browser');
+            return;
+          }
+          mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const src = audioCtx.createMediaStreamSource(mediaStream);
+          micAnalyser = audioCtx.createAnalyser();
+          micAnalyser.fftSize = 64;
+          src.connect(micAnalyser);
+
+          micChunks = [];
+          mediaRecorder = new MediaRecorder(mediaStream);
+          mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) micChunks.push(e.data); };
+          mediaRecorder.onstop = async () => {
+            const blob = new Blob(micChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+            try {
+              const ab = await blob.arrayBuffer();
+              const decoded = await audioCtx.decodeAudioData(ab);
+              state.samples[slot] = decoded;
+              toast(`Sampled S${String(slot + 1).padStart(2, '0')} (${decoded.duration.toFixed(1)}s)`);
+              triggerSound(slot, 0, null, 0);
+            } catch {
+              toast('Sample decode failed');
+            }
+            if (mediaStream) {
+              mediaStream.getTracks().forEach(t => t.stop());
+              mediaStream = null;
+            }
+            micAnalyser = null;
+            isRecording = false;
+            recSlot = null;
+            updateUI();
+          };
+          recStartTime = performance.now();
+          mediaRecorder.start();
+          isRecording = true;
+          recSlot = slot;
+          toast(`Recording S${String(slot + 1).padStart(2, '0')}... release pad`);
+          updateUI();
+        } catch {
+          toast('Mic permission denied');
+        }
+      }
+
+      function stopRecording() {
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+      }
+
+      // 15 Authentic PO-133 Punch-In FX + Pad 16 Clear
+      function applyPunchFx(idx) {
+        clearInterval(fxRepeatTimer);
+        if (idx === 15) {
+          clearPunchFx();
+          toast('FX: CLEAR');
+          return;
+        }
+        state.activeFx = idx;
+        if (idx <= 3 || idx === 8 || idx === 9) {
+          const ms = idx === 0 ? 150 : idx === 1 ? 110 : idx === 2 ? 75 : idx === 3 ? 48 : idx === 8 ? 90 : 65;
+          fxRepeatTimer = setInterval(() => triggerSound(lastHit.slot, lastHit.val, null, 0), ms);
+        } else if (idx === 10 || idx === 11) {
+          const ms = idx === 10 ? 120 : 65;
+          fxRepeatTimer = setInterval(() => triggerSound(lastHit.slot, (lastHit.val + 1) % 16, null, 0), ms);
+        } else if (idx === 13) {
+          state.currentStep = -1;
+        }
+        toast(`FX: ${FX_NAMES[idx]}`);
+      }
+
+      function clearPunchFx() {
+        state.activeFx = null;
+        clearInterval(fxRepeatTimer);
+        updateUI();
+      }
+
+      // Sequencer Clock
+      function startSequencer() {
+        ensureAudio();
+        state.isPlaying = true;
+        state.currentStep = -1;
+        tickStep();
+        updateUI();
+      }
+
+      function stopSequencer() {
+        state.isPlaying = false;
+        clearTimeout(schedulerTimer);
+        state.currentStep = -1;
+        updateUI();
+      }
+
+      function tickStep() {
+        if (!state.isPlaying) return;
+        state.currentStep = (state.currentStep + 1) % 16;
+
+        if (state.currentStep === 0 && state.patternChain.length > 1) {
+          state.chainPos = (state.chainPos + 1) % state.patternChain.length;
+          state.currentPattern = state.patternChain[state.chainPos];
+        }
+
+        const qMult = state.activeFx === 12 ? 1.33 : 1; // 6/8 Quantize feel
+        const sixteenthSec = (60 / state.bpm / 4) * qMult;
+        const swingRatio = state.swing / 100;
+        const stepDur = state.currentStep % 2 === 0
+          ? sixteenthSec * (1 + swingRatio * 0.5)
+          : sixteenthSec * (1 - swingRatio * 0.5);
+
+        const pat = state.patterns[state.currentPattern];
+        for (let s = 0; s < 16; s++) {
+          const st = pat[s][state.currentStep];
+          if (st) {
+            const mult = st.mult || 1;
+            for (let r = 0; r < mult; r++) {
+              triggerSound(s, st.val, st, (r / mult) * stepDur);
+            }
+          }
+        }
+
+        if (state.currentStep % 4 === 0) fireballPhase = 1.0;
+        updateUI();
+        schedulerTimer = setTimeout(tickStep, Math.max(38, stepDur * 1000));
+      }
+
+      // Animated Arcade Stick-Fighter LCD Visualizer + Meter Loop
+      function startVisualizerLoop() {
+        if (animRaf) cancelAnimationFrame(animRaf);
+        const data = new Uint8Array(32);
+        let t = 0;
+        const loop = () => {
+          t += 0.1;
+          const an = isRecording && micAnalyser ? micAnalyser : masterAnalyser;
+          let level = 0;
+          if (an) {
+            an.getByteFrequencyData(data);
+            let sum = 0;
+            for (let i = 0; i < data.length; i++) sum += data[i];
+            level = Math.min(1, sum / data.length / 130);
+          }
+
+          // Update Level Meter
+          const lit = Math.round(level * lcdMeterBars.length);
+          lcdMeterBars.forEach((b, i) => b.classList.toggle('on', i < lit));
+          if (isRecording) {
+            lcdMem.textContent = `MEM ${getRemainingMem().toFixed(1)}s`;
+          }
+
+          // Draw Pixelated Stick-Fighter & Fireball
+          const w = fighterCanvas.width, h = fighterCanvas.height;
+          fCtx.clearRect(0, 0, w, h);
+          fCtx.fillStyle = '#1a2016';
+
+          const bounce = Math.round(Math.sin(t * 2) * (state.isPlaying ? 2 : 0.6) - level * 5);
+          const x = 18, y = 14 + bounce;
+
+          // Head & Headband
+          fCtx.fillRect(x + 2, y, 8, 8);
+          fCtx.fillRect(x - 4, y + 2, 6, 2);
+          // Torso
+          fCtx.fillRect(x + 2, y + 9, 8, 12);
+          // Legs
+          fCtx.fillRect(x, y + 21, 4, 8);
+          fCtx.fillRect(x + 8, y + 21, 4, 8);
+          // Punch / Hadouken Arms
+          const armExt = fireballPhase > 0.2 ? 12 : 6;
+          fCtx.fillRect(x + 10, y + 10, armExt, 4);
+
+          // Fireball Pulse
+          if (fireballPhase > 0.04) {
+            const fx = x + 28 + (1 - fireballPhase) * 82;
+            const fy = y + 12;
+            const r = Math.max(2, Math.round(fireballPhase * 7 + level * 4));
+            fCtx.fillRect(fx - r, fy - r + 2, r * 2, r * 2 - 4);
+            fCtx.fillRect(fx - r + 2, fy - r, r * 2 - 4, r * 2);
+            fCtx.fillRect(fx - r - 6, fy - 1, 5, 2);
+            fireballPhase *= 0.92;
+          }
+
+          // Ground line
+          fCtx.fillStyle = 'rgba(26,32,22,0.35)';
+          fCtx.fillRect(0, h - 4, w, 2);
+
+          animRaf = requestAnimationFrame(loop);
+        };
+        animRaf = requestAnimationFrame(loop);
+      }
+
+      // Knobs A & B
+      function bindKnob(el, which) {
+        let dragging = false, startY = 0, startVal = 0;
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          ensureAudio();
+          dragging = true;
+          startY = e.clientY;
+          startVal = getKnobVal(which);
+          el.setPointerCapture(e.pointerId);
+        });
+        el.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const dy = startY - e.clientY;
+          setKnobVal(which, Math.max(0, Math.min(1, startVal + dy / 140)));
+          updateUI();
+        });
+        const end = () => { dragging = false; };
+        el.addEventListener('pointerup', end);
+        el.addEventListener('pointercancel', end);
+      }
+
+      function getKnobVal(which) {
+        if (state.holdBpm) {
+          return which === 'A' ? state.swing / 50 : (state.bpm - 60) / 140;
+        }
+        const p = state.params[state.selectedSound];
+        if (state.paramModeIdx === 0) return which === 'A' ? p.pitch : p.volume;
+        if (state.paramModeIdx === 1) return which === 'A' ? p.cutoff : p.res;
+        return which === 'A' ? p.trimStart : p.trimLen;
+      }
+
+      function setKnobVal(which, val) {
+        if (state.holdBpm) {
+          if (which === 'A') state.swing = Math.round(val * 50);
+          else state.bpm = Math.round(60 + val * 140);
+          return;
+        }
+        // Per-step parameter lock in Write mode
+        if (state.isWriteMode && state.heldStep !== null) {
+          const st = state.patterns[state.currentPattern][state.selectedSound][state.heldStep];
+          if (st) {
+            if (which === 'A') st.pitch = val; else st.vol = val;
+            toast(`LOCK Step ${state.heldStep + 1}`);
+            return;
+          }
+        }
+        const p = state.params[state.selectedSound];
+        if (state.paramModeIdx === 0) {
+          if (which === 'A') p.pitch = val; else p.volume = val;
+        } else if (state.paramModeIdx === 1) {
+          if (which === 'A') p.cutoff = val; else p.res = val;
+        } else {
+          if (which === 'A') p.trimStart = Math.min(0.88, val); else p.trimLen = Math.max(0.08, val);
+        }
+      }
+
+      bindKnob(knobA, 'A');
+      bindKnob(knobB, 'B');
+
+      // Function Buttons
+      function bindHold(btn, flag) {
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          ensureAudio();
+          // Clear Pattern: record + pattern
+          if (flag === 'holdPattern' && state.holdRecord) {
+            state.patterns[state.currentPattern] = Array.from({ length: 16 }, () => Array(16).fill(null));
+            toast(`Cleared P${String(state.currentPattern + 1).padStart(2, '0')}`);
+            updateUI();
+            return;
+          }
+          state[flag] = true;
+          if (flag === 'holdPattern') state.chainBuf = [];
+          if (flag === 'holdFx') fxDidHoldAction = false;
+          btn.classList.add('active');
+          updateUI();
+        });
+        const rel = () => {
+          const wasFx = flag === 'holdFx' && state.holdFx;
+          state[flag] = false;
+          btn.classList.remove('active');
+          if (flag === 'holdFx' && state.activeFx !== null) clearPunchFx();
+          // Quick-tap FX cycles parameter mode (TONE -> FILTER -> TRIM)
+          if (wasFx && !fxDidHoldAction) {
+            state.paramModeIdx = (state.paramModeIdx + 1) % PARAM_MODES.length;
+            toast(`Knob Page: ${PARAM_MODES[state.paramModeIdx]}`);
+          }
+          updateUI();
+        };
+        btn.addEventListener('pointerup', rel);
+        btn.addEventListener('pointerleave', rel);
+        btn.addEventListener('pointercancel', rel);
+      }
+
+      bindHold(btnSound, 'holdSound');
+      bindHold(btnPattern, 'holdPattern');
+      bindHold(btnRecord, 'holdRecord');
+      bindHold(btnFx, 'holdFx');
+
+      btnBpm.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        ensureAudio();
+        if (state.isWriteMode && state.heldStep !== null) {
+          const st = state.patterns[state.currentPattern][state.selectedSound][state.heldStep];
+          if (st) {
+            const idx = (MULT_STEPS.indexOf(st.mult || 1) + 1) % MULT_STEPS.length;
+            st.mult = MULT_STEPS[idx];
+            toast(`Step ${state.heldStep + 1} Roll: x${st.mult}`);
+            updateUI();
+            return;
+          }
+        }
+        state.holdBpm = true;
+        btnBpm.classList.add('active');
+        updateUI();
+      });
+      const releaseBpm = () => {
+        state.holdBpm = false;
+        btnBpm.classList.remove('active');
+        updateUI();
+      };
+      btnBpm.addEventListener('pointerup', releaseBpm);
+      btnBpm.addEventListener('pointerleave', releaseBpm);
+      btnBpm.addEventListener('click', () => {
+        if (state.isWriteMode && state.heldStep !== null) return;
+        const presets = [96, 128, 140, 160];
+        state.bpm = presets[(presets.indexOf(state.bpm) + 1) % presets.length];
+        toast(`BPM: ${state.bpm}`);
+        updateUI();
+      });
+
+      btnPlay.addEventListener('click', () => {
+        ensureAudio();
+        if (state.isPlaying) stopSequencer(); else startSequencer();
+      });
+
+      btnWrite.addEventListener('click', () => {
+        ensureAudio();
+        state.isWriteMode = !state.isWriteMode;
+        toast(state.isWriteMode ? 'WRITE mode ON' : 'WRITE mode OFF');
+        updateUI();
+      });
+
+      // Export / Import / Reset
+      document.getElementById('btnExport').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify({
+          bpm: state.bpm,
+          swing: state.swing,
+          params: state.params,
+          patterns: state.patterns
+        }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'po133-kit.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        toast('Exported po133-kit.json');
+      });
+
+      document.getElementById('btnImport').addEventListener('click', () => {
+        document.getElementById('importFileInput').click();
+      });
+
+      document.getElementById('importFileInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const d = JSON.parse(r.result);
+            if (d.bpm) state.bpm = d.bpm;
+            if (typeof d.swing === 'number') state.swing = d.swing;
+            if (Array.isArray(d.params)) state.params = d.params;
+            if (Array.isArray(d.patterns)) state.patterns = d.patterns;
+            toast('Kit imported!');
+            updateUI();
+          } catch {
+            toast('Invalid JSON file');
+          }
+        };
+        r.readAsText(file);
+      });
+
+      document.getElementById('btnReset').addEventListener('click', () => {
+        state.samples = Array(16).fill(null);
+        state.bpm = 128;
+        state.swing = 0;
+        state.patternChain = [0];
+        state.currentPattern = 0;
+        state.params = Array.from({ length: 16 }, () => ({
+          pitch: 0.5, volume: 0.85, cutoff: 0.5, res: 0.2, trimStart: 0.0, trimLen: 1.0
+        }));
+        seedStarterPatterns();
+        toast('Factory SF kit restored');
+        updateUI();
+      });
+
+      // UI Sync
+      function updateUI() {
+        const isMel = state.selectedSound < 8;
+        const track = state.patterns[state.currentPattern][state.selectedSound];
+        const hasLock = track.some(st => st && (st.pitch !== null || st.vol !== null));
+
+        badgeMel.classList.toggle('active', isMel);
+        badgeDrm.classList.toggle('active', !isMel);
+        badgeRec.classList.toggle('active', isRecording || state.holdRecord);
+        badgeWrite.classList.toggle('active', state.isWriteMode);
+        badgeFx.classList.toggle('active', state.holdFx || state.activeFx !== null);
+        badgePlay.classList.toggle('active', state.isPlaying);
+        badgeChn.classList.toggle('active', state.patternChain.length > 1);
+        badgeLock.classList.toggle('active', hasLock);
+
+        bankMelTag.className = isMel
+          ? 'px-1.5 py-0.5 rounded bg-neutral-900 border border-red-500/70 text-red-300'
+          : 'px-1.5 py-0.5 rounded bg-neutral-900 border border-neutral-700 text-neutral-500';
+        bankDrmTag.className = !isMel
+          ? 'px-1.5 py-0.5 rounded bg-neutral-900 border border-amber-500/70 text-amber-300'
+          : 'px-1.5 py-0.5 rounded bg-neutral-900 border border-neutral-700 text-neutral-500';
+
+        lcdSound.textContent = `S${String(state.selectedSound + 1).padStart(2, '0')}`;
+        lcdPattern.textContent = `P${String(state.currentPattern + 1).padStart(2, '0')}`;
+        lcdSoundName.textContent = SOUND_NAMES[state.selectedSound];
+        lcdMem.textContent = `MEM ${getRemainingMem().toFixed(1)}s`;
+        lcdBpm.textContent = String(state.bpm);
+        lcdSwing.textContent = String(state.swing);
+        lcdParamMode.textContent = state.holdBpm ? 'BPM/SW' : PARAM_MODES[state.paramModeIdx];
+
+        ledRec.classList.toggle('on', isRecording || state.holdRecord);
+        btnRecord.classList.toggle('rec-active', isRecording || state.holdRecord);
+        ledFx.classList.toggle('on', state.holdFx || state.activeFx !== null);
+        ledPlay.classList.toggle('on', state.isPlaying);
+        ledWrite.classList.toggle('on', state.isWriteMode);
+
+        const a = getKnobVal('A');
+        const b = getKnobVal('B');
+        knobAInd.style.transform = `translateX(-50%) rotate(${-135 + a * 270}deg)`;
+        knobBInd.style.transform = `translateX(-50%) rotate(${-135 + b * 270}deg)`;
+
+        if (state.holdBpm) {
+          knobALabel.textContent = 'A:SWNG';
+          knobBLabel.textContent = 'B:BPM';
+          paramReadoutBar.textContent = `SW:${state.swing}% BPM:${state.bpm}`;
+        } else if (state.paramModeIdx === 0) {
+          knobALabel.textContent = 'A:PTCH';
+          knobBLabel.textContent = 'B:VOL';
+          const semis = Math.round((a - 0.5) * 24);
+          paramReadoutBar.textContent = `P:${semis >= 0 ? '+' : ''}${semis} V:${Math.round(b * 100)}`;
+        } else if (state.paramModeIdx === 1) {
+          knobALabel.textContent = 'A:FILT';
+          knobBLabel.textContent = 'B:RES';
+          const type = a < 0.48 ? 'LP' : a > 0.52 ? 'HP' : 'OPEN';
+          paramReadoutBar.textContent = `F:${type} ${Math.round(a * 100)} R:${Math.round(b * 100)}`;
+        } else {
+          knobALabel.textContent = 'A:STRT';
+          knobBLabel.textContent = 'B:LEN';
+          paramReadoutBar.textContent = `S:${Math.round(a * 100)} L:${Math.round(b * 100)}`;
+        }
+
+        if (state.isWriteMode && state.heldStep !== null && track[state.heldStep]) {
+          lcdMult.textContent = `x${track[state.heldStep].mult || 1}`;
+          lcdMult.classList.remove('hidden');
+        } else {
+          lcdMult.classList.add('hidden');
+        }
+
+        for (let i = 0; i < 16; i++) {
+          const st = track[i];
+          const isLock = !!st && (st.pitch !== null || st.vol !== null);
+          const isPlayhead = state.isPlaying && state.currentStep === i;
+          padLeds[i].classList.toggle('on', !!st && !isLock);
+          padLeds[i].classList.toggle('lock', isLock);
+          padLeds[i].classList.toggle('playhead', isPlayhead);
+
+          const isSelected = (state.holdSound && i === state.selectedSound) ||
+                             (state.holdPattern && i === state.currentPattern);
+          padButtons[i].classList.toggle('selected-slot', isSelected);
+        }
+      }
+
+      updateUI();
+      syncAudioBanner();
+    })();
+  </script>
+</body>
+</html>
