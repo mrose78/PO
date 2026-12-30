@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PO Collection — Pocket Operator Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --pcb-bg: #1a1c1d;
+      --pcb-dark: #121415;
+      --pcb-gold: #c9a65c;
+      --pcb-copper: #8c6a3e;
+      --lcd-bg: #8c967a;
+      --lcd-bg-dark: #7d876d;
+      --lcd-ink: #1a2117;
+      --lcd-ghost: rgba(26, 33, 23, 0.12);
+      --led-green: #38e57c;
+      --led-amber: #ffae00;
+      --led-off: #2f2a2a;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background-color: var(--pcb-dark);
+      background-image:
+        radial-gradient(circle at 50% 10%, #24272a 0%, #121415 70%),
+        linear-gradient(90deg, rgba(140, 106, 62, 0.05) 1px, transparent 1px),
+        linear-gradient(0deg, rgba(201, 166, 92, 0.05) 1px, transparent 1px);
+      background-size: 100% 100%, 44px 44px, 44px 44px;
+      color: #f0f0f0;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    /* Exposed PCB Board Frame */
+    .pcb-board {
+      position: relative;
+      background: var(--pcb-bg);
+      border: 2px solid #2e3136;
+      border-radius: 16px;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.78),
+        inset 0 1px 0 rgba(255, 255, 255, 0.07),
+        inset 0 -2px 8px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+    }
+
+    .pcb-traces {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.2;
+      background-image:
+        linear-gradient(90deg, transparent 49.4%, var(--pcb-copper) 49.6%, var(--pcb-copper) 50.4%, transparent 50.6%),
+        linear-gradient(0deg, transparent 49.4%, var(--pcb-gold) 49.6%, var(--pcb-gold) 50.4%, transparent 50.6%),
+        radial-gradient(circle at 12% 28%, var(--pcb-gold) 1.5px, transparent 2px),
+        radial-gradient(circle at 88% 64%, var(--pcb-gold) 1.5px, transparent 2px),
+        radial-gradient(circle at 30% 82%, var(--pcb-copper) 1.5px, transparent 2px),
+        radial-gradient(circle at 72% 18%, var(--pcb-copper) 1.5px, transparent 2px);
+      background-size: 56px 56px, 72px 72px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+    }
+
+    .screw-hole {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #3d4046, #0d0e10 72%);
+      border: 1.5px solid #6e5a36;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9);
+      position: relative;
+      z-index: 2;
+      flex-shrink: 0;
+    }
+    .screw-hole::after {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      border-radius: 50%;
+      border: 1px solid rgba(201, 166, 92, 0.35);
+    }
+
+    .smd {
+      display: inline-block;
+      width: 10px;
+      height: 5px;
+      background: #23201e;
+      border-left: 2px solid #d1c0a2;
+      border-right: 2px solid #d1c0a2;
+      border-radius: 1px;
+      box-shadow: 0 1px 1px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Olive-Grey Segmented LCD */
+    .lcd-bezel {
+      position: relative;
+      z-index: 2;
+      background: #0d0e10;
+      border-radius: 10px;
+      padding: 6px;
+      border: 1px solid #383c42;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.92);
+    }
+
+    .lcd-screen {
+      position: relative;
+      background: linear-gradient(160deg, var(--lcd-bg) 0%, var(--lcd-bg-dark) 100%);
+      color: var(--lcd-ink);
+      border-radius: 6px;
+      padding: 12px 14px;
+      font-family: 'VT323', monospace;
+      box-shadow: inset 0 2px 8px rgba(26, 33, 23, 0.28);
+      overflow: hidden;
+    }
+    .lcd-screen::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image: radial-gradient(rgba(26, 33, 23, 0.08) 0.7px, transparent 0.7px);
+      background-size: 3px 3px;
+    }
+
+    @keyframes pulseSync {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.88); }
+    }
+    .sync-pulse {
+      animation: pulseSync 1s ease-in-out infinite;
+    }
+
+    /* Tactile Filter Buttons */
+    .filter-btn {
+      background: radial-gradient(circle at 35% 25%, #34373e 0%, #191a1f 85%);
+      border: 1.5px solid #4d515a;
+      box-shadow: 0 3px 0 #0a0b0d, inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      color: #d8d8d8;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.05s ease, border-color 0.12s ease, color 0.12s ease, box-shadow 0.05s ease;
+    }
+    .filter-btn:hover {
+      border-color: var(--pcb-gold);
+      color: #fff;
+    }
+    .filter-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #0a0b0d;
+    }
+    .filter-btn.active {
+      background: linear-gradient(180deg, #98a285 0%, #7f8a6e 100%);
+      border-color: #c9d4b6;
+      color: var(--lcd-ink);
+      box-shadow: 0 2px 0 #0a0b0d, 0 0 10px rgba(140, 150, 122, 0.35);
+    }
+
+    /* PO Unit Cards */
+    .po-card {
+      position: relative;
+      background: linear-gradient(165deg, #1d2022 0%, #141618 100%);
+      border: 1.5px solid #303338;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .po-card.online {
+      border-color: #425a48;
+      cursor: pointer;
+    }
+    .po-card.online:hover {
+      border-color: var(--pcb-gold);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6), 0 0 12px rgba(201, 166, 92, 0.18);
+    }
+    .po-card.offline {
+      opacity: 0.72;
+      border-color: #282a2e;
+    }
+
+    /* Hardware Status LED */
+    .led-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--led-off);
+      border: 1px solid #0e0e0e;
+      flex-shrink: 0;
+    }
+    .led-dot.online {
+      background: var(--led-green);
+      box-shadow: 0 0 9px rgba(56, 229, 124, 0.85), 0 0 3px #caffdf;
+    }
+    .led-dot.checking {
+      background: var(--led-amber);
+      box-shadow: 0 0 8px rgba(255, 174, 0, 0.7);
+      animation: pulseSync 0.6s ease-in-out infinite;
+    }
+
+    .launch-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #32363c 0%, #1c1e22 100%);
+      border: 1.5px solid #596069;
+      color: #f4f4f4;
+      box-shadow: 0 3px 0 #0a0b0d;
+      transition: transform 0.05s ease, border-color 0.12s ease, background 0.12s ease;
+      text-decoration: none;
+    }
+    .launch-btn:hover {
+      border-color: var(--pcb-gold);
+      color: #ffe3a3;
+    }
+    .launch-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #0a0b0d;
+    }
+  </style>
+</head>
+<body class="py-6 px-3 sm:px-5">
+  <div class="w-full max-w-5xl mx-auto">
+    <!-- MAIN PCB LAUNCHER CHASSIS -->
+    <div class="pcb-board p-4 sm:p-6">
+      <div class="pcb-traces"></div>
+
+      <!-- Top Corner Screws & Silkscreen Header -->
+      <div class="relative z-10 flex items-center justify-between mb-3 px-1">
+        <div class="screw-hole"></div>
+        <div class="flex items-center gap-2 text-[10px] sm:text-xs font-bold tracking-[0.2em] text-neutral-200 uppercase">
+          <span class="smd"></span>
+          <span>TE // <span class="text-amber-400">PO</span> LAUNCHER HUB</span>
+          <span class="smd"></span>
+        </div>
+        <div class="screw-hole"></div>
+      </div>
+
+      <!-- RETRO OLIVE-GREY SEGMENTED LCD -->
+      <div class="lcd-bezel mb-4">
+        <div class="lcd-screen">
+          <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-[#1a2117]/20 pb-1.5 mb-2">
+            <div class="flex items-center gap-2">
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#1a2117] sync-pulse" title="Sync Clock"></span>
+              <span class="font-mono text-[10px] sm:text-xs font-bold tracking-[0.12em] uppercase">POCKET OPERATORS</span>
+            </div>
+            <div class="flex items-center gap-3 font-mono text-[10px] sm:text-xs font-bold">
+              <span class="px-1.5 py-0.5 rounded border border-[#1a2117]/30">SYNC: INT</span>
+              <!-- Battery Icon -->
+              <span class="inline-flex items-center gap-1" title="Power OK">
+                <span class="inline-flex items-center w-6 h-3 border-2 border-[#1a2117] p-[1px] rounded-[2px]">
+                  <span class="block w-full h-full bg-[#1a2117]"></span>
+                </span>
+                <span class="inline-block w-[2px] h-1.5 bg-[#1a2117] -ml-1 rounded-r-[1px]"></span>
+              </span>
+            </div>
+          </div>
+
+          <div class="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <div class="text-4xl sm:text-5xl leading-none tracking-wider">PO COLLECTION</div>
+              <div id="lcdScanStatus" class="font-mono text-[11px] font-bold tracking-wider opacity-80 mt-1">
+                SCANNING poXX.html FILES...
+              </div>
+            </div>
+
+            <!-- Live Status Counters -->
+            <div class="flex items-center gap-3 sm:gap-5 font-mono">
+              <div class="text-center">
+                <div class="text-[9px] font-bold tracking-widest opacity-70">TOTAL</div>
+                <div id="countTotal" class="font-['VT323'] text-3xl sm:text-4xl leading-none">11</div>
+              </div>
+              <div class="h-8 w-[1px] bg-[#1a2117]/25"></div>
+              <div class="text-center">
+                <div class="text-[9px] font-bold tracking-widest opacity-70">ONLINE</div>
+                <div id="countOnline" class="font-['VT323'] text-3xl sm:text-4xl leading-none">--</div>
+              </div>
+              <div class="h-8 w-[1px] bg-[#1a2117]/25"></div>
+              <div class="text-center">
+                <div class="text-[9px] font-bold tracking-widest opacity-70">SOON</div>
+                <div id="countSoon" class="font-['VT323'] text-3xl sm:text-4xl leading-none">--</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SERIES FILTER BAR -->
+      <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 mb-5">
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2" id="filterBar">
+          <button type="button" class="filter-btn active" data-filter="ALL">ALL</button>
+          <button type="button" class="filter-btn" data-filter="10 SERIES">10 SERIES</button>
+          <button type="button" class="filter-btn" data-filter="20 SERIES">20 SERIES</button>
+          <button type="button" class="filter-btn" data-filter="30 METAL">30 METAL</button>
+          <button type="button" class="filter-btn" data-filter="CAPCOM">CAPCOM</button>
+        </div>
+
+        <button id="btnRescanTop" type="button"
+          class="filter-btn !text-amber-300 !border-amber-500/50 hover:!border-amber-300">
+          RE-CHECK FILES
+        </button>
+      </div>
+
+      <!-- MODEL CARDS GRID (1 col phone / 2 col tablet / 3 col desktop) -->
+      <div id="modelsGrid" class="relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+      <!-- FILE:// PROTOCOL TIP (only shown when opened via file://) -->
+      <div id="fileProtocolTip" class="hidden relative z-10 mt-5 px-3.5 py-2.5 rounded-lg bg-amber-500/10 border border-amber-400/40 text-amber-200/95 text-[10px] leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <strong class="uppercase tracking-wider text-amber-300">Local file:// Tip:</strong>
+          Browsers block automatic file detection over <code class="px-1 py-0.5 rounded bg-black/40">file://</code>. Serve this folder with a local server (e.g. VS Code Live Server or <code class="px-1 py-0.5 rounded bg-black/40">npx serve</code>) for live auto-detection, or use <strong>OPEN ANYWAY</strong> on each card below.
+        </div>
+        <button id="btnRecheckTip" type="button"
+          class="shrink-0 px-3 py-1.5 rounded bg-amber-500/20 border border-amber-400/70 text-amber-100 font-bold tracking-wider uppercase hover:bg-amber-500/30 transition">
+          RE-CHECK
+        </button>
+      </div>
+
+      <!-- HARDWARE FOOTER -->
+      <div class="relative z-10 mt-6 pt-4 border-t border-neutral-800 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
+          <div class="screw-hole"></div>
+          <div class="text-[9px] text-neutral-400 tracking-wider uppercase">
+            Naming Convention: <span class="text-amber-300 font-bold">poXX.html</span> (e.g. po12.html, po33.html)
+          </div>
+          <div class="screw-hole sm:hidden"></div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button id="btnRescanFooter" type="button"
+            class="px-3 py-1.5 rounded-full bg-neutral-900 border border-neutral-600 hover:border-amber-400 text-neutral-200 text-[9px] font-bold tracking-[0.12em] uppercase transition">
+            RE-SCAN
+          </button>
+          <div class="screw-hole hidden sm:block"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * PO Collection Hub — Auto-Detection Launcher
+     */
+    (function () {
+      const MODELS = [
+        {
+          id: '12',
+          name: 'PO-12 Rhythm',
+          file: 'po12.html',
+          series: '10 SERIES',
+          blurb: '16-sound drum machine and sequencer with synthesized and sampled percussion, step multiplier, and punch-in FX.'
+        },
+        {
+          id: '14',
+          name: 'PO-14 Sub',
+          file: 'po14.html',
+          series: '10 SERIES',
+          blurb: 'Deep bass synthesizer with 15 synth engines, a micro drum machine, and 16 bass playstyles.'
+        },
+        {
+          id: '16',
+          name: 'PO-16 Factory',
+          file: 'po16.html',
+          series: '10 SERIES',
+          blurb: 'Melodic lead synthesizer featuring 15 robotic/FM lead sounds, micro drums, and arpeggio playstyles.'
+        },
+        {
+          id: '20',
+          name: 'PO-20 Arcade',
+          file: 'po20.html',
+          series: '20 SERIES',
+          blurb: 'Chiptune groovebox with 16 arcade sounds, chord chaining, a sidechained drone, and an arpeggiator.'
+        },
+        {
+          id: '24',
+          name: 'PO-24 Office',
+          file: 'po24.html',
+          series: '20 SERIES',
+          blurb: 'Noise percussion groovebox built from vintage office equipment samples, solo control, and step multiplier.'
+        },
+        {
+          id: '28',
+          name: 'PO-28 Robot',
+          file: 'po28.html',
+          series: '20 SERIES',
+          blurb: '8-bit live performance synthesizer with 15 lead engines, micro drums, glide/vibrato, and live jamming.'
+        },
+        {
+          id: '32',
+          name: 'PO-32 Tonic',
+          file: 'po32.html',
+          series: '30 METAL',
+          blurb: 'Microtonic-inspired drum synthesizer with dual-endpoint Pitch/Morph knobs, 4 choke groups, and parameter locks.'
+        },
+        {
+          id: '33',
+          name: 'PO-33 K.O!',
+          file: 'po33.html',
+          series: '30 METAL',
+          blurb: 'Micro sampler with 40s memory, mic/line sampling, 8 melodic chromatic slots, and 8 sliced drum slots.'
+        },
+        {
+          id: '35',
+          name: 'PO-35 Speak',
+          file: 'po35.html',
+          series: '30 METAL',
+          blurb: 'Vocal synthesizer and sequencer with 120s sample memory and 8 distinct voice character engines.'
+        },
+        {
+          id: '128',
+          name: 'PO-128 Mega Man',
+          file: 'po128.html',
+          series: 'CAPCOM',
+          blurb: 'Special-edition PO-28 live 8-bit synth loaded with 16 classic Capcom Mega Man sound tracks and glide.'
+        },
+        {
+          id: '133',
+          name: 'PO-133 Street Fighter',
+          file: 'po133.html',
+          series: 'CAPCOM',
+          blurb: 'Special-edition PO-33 micro sampler pre-loaded with 16 genuine Capcom Street Fighter arcade samples.'
+        }
+      ];
+
+      const isFileProtocol = window.location.protocol === 'file:';
+      let currentFilter = 'ALL';
+      // statusMap[file] = 'checking' | 'online' | 'offline'
+      const statusMap = {};
+      MODELS.forEach(m => statusMap[m.file] = 'checking');
+
+      const modelsGrid = document.getElementById('modelsGrid');
+      const countTotal = document.getElementById('countTotal');
+      const countOnline = document.getElementById('countOnline');
+      const countSoon = document.getElementById('countSoon');
+      const lcdScanStatus = document.getElementById('lcdScanStatus');
+      const fileProtocolTip = document.getElementById('fileProtocolTip');
+      const filterBtns = Array.from(document.querySelectorAll('#filterBar .filter-btn'));
+
+      if (isFileProtocol) {
+        fileProtocolTip.classList.remove('hidden');
+      }
+
+      // Check if a target HTML file exists
+      async function probeFile(url) {
+        try {
+          const headRes = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+          if (headRes.ok) return true;
+          if (headRes.status === 405) {
+            const getRes = await fetch(url, { method: 'GET', cache: 'no-store' });
+            return getRes.ok;
+          }
+          return false;
+        } catch {
+          // Some static servers or CORS policies reject HEAD; attempt lightweight GET once
+          if (!isFileProtocol) {
+            try {
+              const getRes = await fetch(url, { method: 'GET', cache: 'no-store' });
+              return getRes.ok;
+            } catch {
+              return false;
+            }
+          }
+          return false;
+        }
+      }
+
+      async function scanAllModels() {
+        lcdScanStatus.textContent = 'SCANNING poXX.html FILES...';
+        MODELS.forEach(m => statusMap[m.file] = 'checking');
+        render();
+
+        await Promise.all(MODELS.map(async (model) => {
+          const exists = await probeFile(model.file);
+          statusMap[model.file] = exists ? 'online' : 'offline';
+        }));
+
+        const onlineCount = MODELS.filter(m => statusMap[m.file] === 'online').length;
+        lcdScanStatus.textContent = isFileProtocol
+          ? 'LOCAL file:// MODE — AUTO-DETECT RESTRICTED'
+          : `SCAN COMPLETE • ${onlineCount} UNIT${onlineCount === 1 ? '' : 'S'} ONLINE`;
+
+        render();
+      }
+
+      function render() {
+        const total = MODELS.length;
+        const online = MODELS.filter(m => statusMap[m.file] === 'online').length;
+        const soon = MODELS.filter(m => statusMap[m.file] === 'offline').length;
+        const checking = MODELS.filter(m => statusMap[m.file] === 'checking').length;
+
+        countTotal.textContent = String(total);
+        countOnline.textContent = checking === total ? '--' : String(online);
+        countSoon.textContent = checking === total ? '--' : String(soon);
+
+        const filtered = currentFilter === 'ALL'
+          ? MODELS
+          : MODELS.filter(m => m.series === currentFilter);
+
+        modelsGrid.innerHTML = '';
+
+        filtered.forEach(model => {
+          const st = statusMap[model.file];
+          const isOnline = st === 'online';
+          const isChecking = st === 'checking';
+
+          const card = document.createElement(isOnline ? 'a' : 'div');
+          if (isOnline) {
+            card.href = model.file;
+            card.className = 'po-card online no-underline';
+          } else {
+            card.className = 'po-card offline';
+          }
+
+          const seriesColor =
+            model.series === '10 SERIES' ? 'text-sky-300 border-sky-500/40' :
+            model.series === '20 SERIES' ? 'text-emerald-300 border-emerald-500/40' :
+            model.series === '30 METAL' ? 'text-amber-300 border-amber-500/45' :
+            'text-rose-300 border-rose-500/45';
+
+          const statusBadge = isOnline
+            ? `<span class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 text-[9px] font-bold tracking-wider uppercase">${model.file}</span>`
+            : isChecking
+              ? `<span class="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-400/40 text-amber-300 text-[9px] font-bold tracking-wider uppercase">CHECKING</span>`
+              : `<span class="px-2 py-0.5 rounded bg-neutral-800 border border-neutral-600 text-neutral-400 text-[9px] font-bold tracking-wider uppercase">COMING SOON</span>`;
+
+          const actionHtml = isOnline
+            ? `<span class="launch-btn">LAUNCH &rarr;</span>`
+            : isFileProtocol && !isChecking
+              ? `<a href="${model.file}" class="text-[9px] font-bold tracking-wider text-amber-300/85 hover:text-amber-200 underline underline-offset-2 uppercase">Open anyway</a>`
+              : `<span class="text-[9px] font-bold tracking-widest text-neutral-500 uppercase">${isChecking ? '...' : 'OFFLINE'}</span>`;
+
+          card.innerHTML = `
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="led-dot ${isOnline ? 'online' : isChecking ? 'checking' : ''}"></span>
+                  <span class="text-sm font-bold text-neutral-100 truncate tracking-wide">${model.name}</span>
+                </div>
+                <span class="shrink-0 px-1.5 py-0.5 rounded border text-[8px] font-bold tracking-wider ${seriesColor}">
+                  ${model.series}
+                </span>
+              </div>
+              <p class="text-[11px] leading-relaxed text-neutral-400 mb-4">${model.blurb}</p>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-neutral-800/90">
+              ${statusBadge}
+              ${actionHtml}
+            </div>
+          `;
+
+          modelsGrid.appendChild(card);
+        });
+      }
+
+      // Filter button events
+      filterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentFilter = btn.dataset.filter;
+          filterBtns.forEach(b => b.classList.toggle('active', b === btn));
+          render();
+        });
+      });
+
+      // Re-scan button events
+      document.getElementById('btnRescanTop').addEventListener('click', scanAllModels);
+      document.getElementById('btnRescanFooter').addEventListener('click', scanAllModels);
+      document.getElementById('btnRecheckTip').addEventListener('click', scanAllModels);
+
+      // Kick off initial scan
+      scanAllModels();
+    })();
+  </script>
+</body>
+</html>
