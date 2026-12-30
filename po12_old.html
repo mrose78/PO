@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PO-12 Rhythm — Pocket Operator Drum Machine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=VT323&display=swap');
+
+    :root {
+      --pcb-bg: #17181a;
+      --pcb-dark: #101113;
+      --pcb-gold: #c29d53;
+      --pcb-copper: #8c6a3e;
+      --lcd-bg: #9aa38c;
+      --lcd-bg-dark: #8c957e;
+      --lcd-ink: #1d2219;
+      --lcd-ghost: rgba(29, 34, 25, 0.1);
+      --led-red: #ff2e2e;
+      --led-off: #361616;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      background: radial-gradient(circle at 50% 20%, #262930 0%, #0d0e11 100%);
+      color: #f0f0f0;
+      font-family: 'IBM Plex Mono', monospace;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Main PO-12 PCB Chassis */
+    .po-chassis {
+      position: relative;
+      width: min(95vw, 396px);
+      background: var(--pcb-bg);
+      border-radius: 16px;
+      padding: 14px 12px 16px;
+      border: 2px solid #2e3137;
+      box-shadow:
+        0 26px 64px rgba(0, 0, 0, 0.78),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        inset 0 -2px 6px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    /* Exposed copper PCB trace pattern */
+    .pcb-traces {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.22;
+      background-image:
+        linear-gradient(90deg, transparent 49.2%, var(--pcb-copper) 49.5%, var(--pcb-copper) 50.5%, transparent 50.8%),
+        linear-gradient(0deg, transparent 49.2%, var(--pcb-gold) 49.5%, var(--pcb-gold) 50.5%, transparent 50.8%),
+        radial-gradient(circle at 14% 38%, var(--pcb-gold) 1.5px, transparent 2px),
+        radial-gradient(circle at 86% 62%, var(--pcb-gold) 1.5px, transparent 2px),
+        radial-gradient(circle at 29% 78%, var(--pcb-copper) 1.5px, transparent 2px),
+        radial-gradient(circle at 71% 22%, var(--pcb-copper) 1.5px, transparent 2px);
+      background-size: 46px 46px, 62px 62px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+    }
+
+    .screw-hole {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #3d4046, #0d0e10 70%);
+      border: 1.5px solid #6e5a36;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.9);
+      position: relative;
+      z-index: 2;
+    }
+    .screw-hole::after {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      border-radius: 50%;
+      border: 1px solid rgba(194, 157, 83, 0.35);
+    }
+
+    .smd {
+      display: inline-block;
+      width: 10px;
+      height: 5px;
+      background: #23201e;
+      border-left: 2px solid #c9b99b;
+      border-right: 2px solid #c9b99b;
+      border-radius: 1px;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.8);
+    }
+
+    /* Retro Segmented LCD */
+    .lcd-bezel {
+      position: relative;
+      z-index: 2;
+      background: #0d0e10;
+      border-radius: 8px;
+      padding: 6px;
+      border: 1px solid #35383e;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.9);
+    }
+
+    .lcd-screen {
+      position: relative;
+      background: linear-gradient(160deg, var(--lcd-bg) 0%, var(--lcd-bg-dark) 100%);
+      color: var(--lcd-ink);
+      border-radius: 5px;
+      padding: 8px 10px;
+      min-height: 118px;
+      font-family: 'VT323', monospace;
+      box-shadow: inset 0 2px 8px rgba(29, 34, 25, 0.25);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .lcd-screen::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image: radial-gradient(rgba(29, 34, 25, 0.08) 0.7px, transparent 0.7px);
+      background-size: 3px 3px;
+    }
+
+    .lcd-badge {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 8.5px;
+      font-weight: 700;
+      padding: 1px 4px;
+      border-radius: 2px;
+      letter-spacing: 0.04em;
+      border: 1px solid var(--lcd-ghost);
+      color: var(--lcd-ghost);
+      line-height: 1.25;
+    }
+    .lcd-badge.active {
+      background: var(--lcd-ink);
+      color: var(--lcd-bg);
+      border-color: var(--lcd-ink);
+    }
+
+    .lcd-digit {
+      font-size: 32px;
+      line-height: 0.88;
+      letter-spacing: 1px;
+    }
+
+    /* Animated Sewing Machine / Drum Robot */
+    @keyframes needlePump {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(5px); }
+    }
+    @keyframes botBounce {
+      0%, 100% { transform: translateY(0px) scaleY(1); }
+      50% { transform: translateY(-3px) scaleY(0.95); }
+    }
+    .sewing-bot.bouncing {
+      animation: botBounce 0.14s ease-out;
+    }
+    .sewing-bot.bouncing .needle-arm {
+      animation: needlePump 0.14s ease-out;
+    }
+
+    /* Rotary Knobs A & B */
+    .knob-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      touch-action: none;
+    }
+    .knob {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, #3c3f45, #141518 72%);
+      border: 2px solid #565a63;
+      box-shadow:
+        0 4px 10px rgba(0, 0, 0, 0.7),
+        inset 0 1px 1px rgba(255, 255, 255, 0.2);
+      position: relative;
+      cursor: ns-resize;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .knob::after {
+      content: '';
+      position: absolute;
+      inset: 5px;
+      border-radius: 50%;
+      border: 1px dashed rgba(255,255,255,0.14);
+    }
+    .knob-indicator {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      width: 3px;
+      height: 10px;
+      background: #f5f5f5;
+      border-radius: 2px;
+      transform-origin: center 16px;
+      transform: translateX(-50%) rotate(0deg);
+      box-shadow: 0 0 3px rgba(255,255,255,0.55);
+    }
+
+    /* Tactile Micro-Switch Pads */
+    .po-btn-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .led {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--led-off);
+      border: 1px solid #1a0b0b;
+      transition: all 0.05s ease;
+    }
+    .led.on {
+      background: var(--led-red);
+      box-shadow: 0 0 8px var(--led-red), 0 0 3px #ff9a9a;
+    }
+    .led.playhead {
+      background: #ff8e8e;
+      box-shadow: 0 0 10px #ff2e2e, 0 0 4px #ffffff;
+    }
+
+    .po-btn {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-width: 58px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #2e3138 0%, #17181c 75%);
+      border: 2px solid #454952;
+      box-shadow:
+        0 4px 0 #0a0b0d,
+        0 6px 12px rgba(0, 0, 0, 0.65),
+        inset 0 1px 1px rgba(255, 255, 255, 0.14);
+      color: #e9e9e9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      touch-action: manipulation;
+      transition: transform 0.04s ease, box-shadow 0.04s ease, border-color 0.08s ease;
+    }
+    .po-btn:active, .po-btn.pressed {
+      transform: translateY(3px);
+      box-shadow:
+        0 1px 0 #0a0b0d,
+        0 2px 5px rgba(0, 0, 0, 0.8),
+        inset 0 1px 3px rgba(0, 0, 0, 0.7);
+      border-color: var(--pcb-gold);
+    }
+    .po-btn.selected-slot {
+      border-color: #e0b868;
+      box-shadow:
+        0 4px 0 #0a0b0d,
+        0 0 9px rgba(224, 184, 104, 0.4),
+        inset 0 1px 1px rgba(255, 255, 255, 0.2);
+    }
+
+    /* Inner LED inside pad */
+    .pad-inner-led {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--led-off);
+      border: 1px solid #160707;
+      margin-top: 2px;
+      transition: all 0.05s ease;
+    }
+    .pad-inner-led.on {
+      background: var(--led-red);
+      box-shadow: 0 0 7px var(--led-red), 0 0 2px #ffb4b4;
+    }
+    .pad-inner-led.accent {
+      background: #ffae00;
+      box-shadow: 0 0 8px #ffae00, 0 0 2px #fff2cc;
+    }
+    .pad-inner-led.playhead {
+      background: #ffffff;
+      box-shadow: 0 0 8px #ff2e2e, 0 0 5px #ffffff;
+    }
+
+    /* Function buttons */
+    .po-fn-btn {
+      width: 100%;
+      height: 36px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 35% 25%, #353840 0%, #191a1f 80%);
+      border: 1.5px solid #555963;
+      box-shadow:
+        0 3px 0 #0a0b0d,
+        0 4px 8px rgba(0,0,0,0.6),
+        inset 0 1px 0 rgba(255,255,255,0.16);
+      color: #f1f1f1;
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: lowercase;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+      transition: transform 0.04s ease, box-shadow 0.04s ease, border-color 0.08s ease;
+    }
+    .po-fn-btn:active, .po-fn-btn.active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #0a0b0d, inset 0 1px 3px rgba(0,0,0,0.7);
+      border-color: #ff4a4a;
+      color: #ffffff;
+    }
+    .po-fn-btn.bpm-active {
+      border-color: #e0b868;
+      color: #ffe2a4;
+    }
+    .po-fn-btn.accent-active {
+      border-color: #ffae00;
+      color: #ffd370;
+    }
+
+    .silk-label {
+      font-size: 7px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: rgba(242, 242, 242, 0.85);
+      text-transform: uppercase;
+      line-height: 1;
+    }
+    .silk-sub {
+      font-size: 6.5px;
+      color: rgba(224, 184, 104, 0.9);
+      letter-spacing: 0.03em;
+      line-height: 1;
+    }
+
+    /* Slide-Up Manual Modal */
+    .manual-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(8, 9, 11, 0.82);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .manual-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .manual-sheet {
+      width: min(100vw, 430px);
+      max-height: 84dvh;
+      background: var(--pcb-bg);
+      border: 2px solid #383b42;
+      border-bottom: none;
+      border-radius: 18px 18px 0 0;
+      box-shadow: 0 -18px 48px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      transform: translateY(24px);
+      transition: transform 0.22s ease;
+      overflow: hidden;
+    }
+    .manual-overlay.open .manual-sheet {
+      transform: translateY(0);
+    }
+    .manual-tab {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 6px 9px;
+      border-radius: 6px;
+      background: #101113;
+      border: 1px solid #34373e;
+      color: #a3a3a3;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .manual-tab.active {
+      background: var(--lcd-bg);
+      color: var(--lcd-ink);
+      border-color: var(--lcd-bg);
+    }
+    .manual-card {
+      background: #121316;
+      border: 1px solid #2a2d33;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+  </style>
+</head>
+<body class="py-4 px-2">
+
+  <!-- MOBILE AUDIO UNLOCK BANNER -->
+  <button id="audioUnlockBanner" type="button"
+    class="mb-2.5 w-[min(95vw,396px)] px-3 py-2 rounded-lg bg-amber-500/15 border border-amber-400/70 text-amber-200 text-[10px] font-bold tracking-[0.08em] uppercase flex items-center justify-between gap-2 shadow-lg active:scale-[0.99] transition">
+    <span class="flex items-center gap-2">
+      <span class="inline-block w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+      Tap to enable audio
+    </span>
+    <span class="text-[8px] text-amber-300/80 font-mono">iOS: Silent OFF</span>
+  </button>
+
+  <!-- MAIN PO-12 RHYTHM HARDWARE CHASSIS -->
+  <div class="po-chassis" id="poChassis">
+    <div class="pcb-traces"></div>
+
+    <!-- Top Screws & Silkscreen Header -->
+    <div class="relative z-10 flex items-center justify-between mb-2 px-1">
+      <div class="screw-hole"></div>
+      <div class="flex items-center gap-2">
+        <span class="smd"></span>
+        <span class="text-[10px] font-bold tracking-[0.18em] text-neutral-100">PO-12 <span class="text-amber-400">rhythm</span></span>
+        <span class="text-[8px] text-neutral-400 tracking-wider">DRUM SYNTH</span>
+        <span class="smd"></span>
+      </div>
+      <div class="screw-hole"></div>
+    </div>
+
+    <!-- RETRO SEGMENTED LCD -->
+    <div class="lcd-bezel mb-3">
+      <div class="lcd-screen">
+        <!-- Top Mode Badges -->
+        <div class="flex items-center justify-between gap-1 z-10">
+          <div class="flex items-center gap-1 flex-wrap">
+            <span id="badgeSound" class="lcd-badge">SOUND</span>
+            <span id="badgePattern" class="lcd-badge">PATTERN</span>
+            <span id="badgeWrite" class="lcd-badge">WRITE</span>
+            <span id="badgeFx" class="lcd-badge">FX</span>
+            <span id="badgePlay" class="lcd-badge">PLAY</span>
+            <span id="badgeAccent" class="lcd-badge">ACCENT</span>
+          </div>
+        </div>
+
+        <!-- Middle Readouts + Sewing Machine / Drum Robot -->
+        <div class="flex items-center justify-between my-1 z-10">
+          <div class="flex items-baseline gap-2.5">
+            <div>
+              <div class="text-[8px] font-mono font-bold tracking-widest opacity-70">SND</div>
+              <div id="lcdSound" class="lcd-digit">01</div>
+            </div>
+            <div class="opacity-35 text-2xl">/</div>
+            <div>
+              <div class="text-[8px] font-mono font-bold tracking-widest opacity-70">PTN</div>
+              <div id="lcdPattern" class="lcd-digit">P01</div>
+            </div>
+          </div>
+
+          <!-- Iconic Animated PO-12 Sewing Machine / Drum Robot Visualizer -->
+          <div id="sewingBot" class="sewing-bot flex flex-col items-center justify-center pr-1" title="PO-12 Rhythm Visualizer">
+            <svg width="58" height="46" viewBox="0 0 58 46" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- Base Plate -->
+              <rect x="4" y="38" width="50" height="4" rx="1" fill="#1d2219"/>
+              <!-- Right Pillar -->
+              <rect x="41" y="14" width="11" height="24" rx="1.5" fill="#1d2219"/>
+              <!-- Top Arm -->
+              <rect x="11" y="10" width="41" height="8" rx="2" fill="#1d2219"/>
+              <!-- Hand Wheel -->
+              <rect x="52" y="14" width="4" height="12" rx="1" fill="#1d2219"/>
+              <!-- Thread Spool -->
+              <rect x="33" y="4" width="5" height="6" rx="0.5" fill="#1d2219"/>
+              <!-- Robot Eyes inside Pillar -->
+              <rect x="44" y="20" width="2.5" height="2.5" fill="#9aa38c"/>
+              <rect x="48" y="20" width="2.5" height="2.5" fill="#9aa38c"/>
+              <!-- Animated Needle Arm -->
+              <g class="needle-arm">
+                <rect x="13" y="18" width="6" height="9" rx="1" fill="#1d2219"/>
+                <line x1="16" y1="27" x2="16" y2="35" stroke="#1d2219" stroke-width="2"/>
+                <circle cx="16" cy="35" r="1.5" fill="#1d2219"/>
+              </g>
+              <!-- Little Drum Pad on Base -->
+              <rect x="10" y="35" width="12" height="3" rx="0.5" fill="#1d2219"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Bottom LCD Row: BPM, Swing, Knob Readout, Chain Indicator -->
+        <div class="flex items-end justify-between z-10 border-t border-[#1d2219]/15 pt-1">
+          <div class="flex items-center gap-3 text-[11px] font-mono font-bold">
+            <span>BPM <span id="lcdBpm">120</span></span>
+            <span>SW <span id="lcdSwing">0</span>%</span>
+          </div>
+          <div id="lcdChain" class="text-[9px] font-mono font-bold opacity-80 truncate max-w-[90px]">
+            CH: P01
+          </div>
+          <div id="lcdParam" class="text-[10px] font-mono font-bold">
+            PT:00 DC:60
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOP ROW (5x4 Grid Row 1): Sound, Pattern, BPM, Knob A, Knob B -->
+    <div class="relative z-10 grid grid-cols-5 gap-2 items-center mb-3 px-0.5">
+      <div class="flex flex-col items-center gap-1">
+        <button id="btnSound" class="po-fn-btn" aria-label="Sound Select">sound</button>
+        <span class="silk-label">1-16</span>
+      </div>
+      <div class="flex flex-col items-center gap-1">
+        <button id="btnPattern" class="po-fn-btn" aria-label="Pattern Select & Chain">pattern</button>
+        <span class="silk-label">chain</span>
+      </div>
+      <div class="flex flex-col items-center gap-1">
+        <button id="btnBpm" class="po-fn-btn" aria-label="BPM and Swing Mode">bpm</button>
+        <span class="silk-label">tempo</span>
+      </div>
+      <div class="knob-wrap" id="knobAWrap">
+        <div class="knob" id="knobA" role="slider" aria-label="Knob A Pitch or BPM">
+          <div class="knob-indicator" id="knobAInd"></div>
+        </div>
+        <span id="knobALabel" class="silk-label">A:PTCH</span>
+      </div>
+      <div class="knob-wrap" id="knobBWrap">
+        <div class="knob" id="knobB" role="slider" aria-label="Knob B Decay or Swing">
+          <div class="knob-indicator" id="knobBInd"></div>
+        </div>
+        <span id="knobBLabel" class="silk-label">B:DCAY</span>
+      </div>
+    </div>
+
+    <!-- MAIN 4x4 PAD MATRIX + RIGHT COLUMN (Accent/Swing, Play, Write, FX) -->
+    <div class="relative z-10 grid grid-cols-5 gap-2 items-start">
+      <!-- 4x4 Tactile Drum Pads (1-16) -->
+      <div class="col-span-4 grid grid-cols-4 gap-y-2.5 gap-x-2" id="padGrid">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Right Column Function Buttons -->
+      <div class="col-span-1 flex flex-col justify-between gap-2.5 pt-1">
+        <div class="flex flex-col items-center gap-1">
+          <div class="led" id="ledAccent"></div>
+          <button id="btnAccent" class="po-fn-btn" aria-label="Accent Toggle">accent</button>
+          <span class="silk-sub">vel+</span>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <div class="led" id="ledPlay"></div>
+          <button id="btnPlay" class="po-fn-btn" aria-label="Play Stop">play</button>
+          <span class="silk-sub">run</span>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <div class="led" id="ledWrite"></div>
+          <button id="btnWrite" class="po-fn-btn" aria-label="Write Step Mode">write</button>
+          <span class="silk-sub">step</span>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <div class="led" id="ledFx"></div>
+          <button id="btnFx" class="po-fn-btn" aria-label="Punch-in FX">FX</button>
+          <span class="silk-sub">hold</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM STRIP -->
+    <div class="relative z-10 flex items-center justify-between mt-4 pt-2 border-t border-neutral-800 px-1">
+      <div class="screw-hole"></div>
+      <div class="flex items-center gap-2 text-[8px] font-bold tracking-wider text-neutral-400">
+        <span id="activeSoundName" class="text-amber-300">01: KICK</span>
+        <span class="smd"></span>
+        <span>16-STEP</span>
+      </div>
+      <div class="screw-hole"></div>
+    </div>
+  </div>
+
+  <!-- UTILITY BAR BELOW PCB BEZEL -->
+  <div class="mt-3 w-[min(95vw,396px)] flex flex-col gap-2 px-1 text-[10px] text-neutral-400">
+    <div class="flex items-center justify-between gap-2">
+      <span id="statusToast" class="truncate text-amber-300/90">Tap any pad to wake audio</span>
+      <button id="btnOpenManual" type="button"
+        class="shrink-0 px-2.5 py-1 rounded bg-amber-500/15 border border-amber-500/60 hover:border-amber-300 text-amber-200 font-bold tracking-wider uppercase transition">
+        Guide / Manual
+      </button>
+    </div>
+    <div class="flex items-center justify-end gap-1.5 flex-wrap">
+      <button id="btnExport" class="px-2 py-1 rounded bg-neutral-900 border border-neutral-700 hover:border-neutral-500 text-neutral-300 transition">Export</button>
+      <button id="btnImport" class="px-2 py-1 rounded bg-neutral-900 border border-neutral-700 hover:border-neutral-500 text-neutral-300 transition">Import</button>
+      <button id="btnReset" class="px-2 py-1 rounded bg-neutral-900 border border-red-900/60 hover:border-red-500 text-red-300 transition">Reset</button>
+    </div>
+  </div>
+  <input type="file" id="importFileInput" accept="application/json" class="hidden" />
+
+  <!-- SLIDE-UP HARDWARE MANUAL MODAL -->
+  <div id="manualOverlay" class="manual-overlay" role="dialog" aria-modal="true" aria-labelledby="manualTitle">
+    <div class="manual-sheet">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-neutral-800 bg-[#131417]">
+        <div>
+          <div id="manualTitle" class="text-[11px] font-bold tracking-[0.16em] text-neutral-100 uppercase">
+            PO-12 <span class="text-amber-400">rhythm</span> Operator Manual
+          </div>
+          <div class="text-[9px] text-neutral-400 tracking-wider uppercase">Quick-Start &amp; Reference Guide</div>
+        </div>
+        <button id="btnCloseManual" type="button" aria-label="Close Manual"
+          class="w-9 h-9 rounded-full bg-neutral-900 border border-neutral-600 hover:border-amber-400 text-neutral-100 font-bold text-sm flex items-center justify-center active:scale-95 transition">
+          X
+        </button>
+      </div>
+
+      <div class="flex items-center gap-1.5 px-3 py-2.5 overflow-x-auto border-b border-neutral-800/90 bg-[#141518]" id="manualTabs">
+        <button type="button" class="manual-tab active" data-tab="start">1. Start &amp; Audio</button>
+        <button type="button" class="manual-tab" data-tab="drums">2. 16 Drum Sounds</button>
+        <button type="button" class="manual-tab" data-tab="seq">3. Sequencer &amp; Chains</button>
+        <button type="button" class="manual-tab" data-tab="knobs">4. Knobs A &amp; B</button>
+        <button type="button" class="manual-tab" data-tab="fx">5. Punch-In FX</button>
+        <button type="button" class="manual-tab" data-tab="save">6. Save / Reset</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-3 text-[11px] leading-relaxed text-neutral-200" id="manualContent">
+        <div class="manual-panel space-y-2.5" data-panel="start">
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] tracking-wider mb-1">Unlock Mobile Audio</div>
+            <p class="text-neutral-300">Tap the <strong class="text-amber-200">Tap to enable audio</strong> banner or any numbered pad (<strong class="text-white">1–16</strong>) to wake the Web Audio synthesizer. On iPhone/iPad, make sure the physical Silent switch is OFF.</p>
+          </div>
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] tracking-wider mb-1">Starter Beats Ready</div>
+            <p class="text-neutral-300">Press <strong class="text-white">play</strong> to hear the pre-loaded groove on <strong class="text-white">P01</strong>. Starter patterns are also loaded on <strong class="text-white">P02</strong> and <strong class="text-white">P03</strong>.</p>
+          </div>
+        </div>
+
+        <div class="manual-panel hidden space-y-2.5" data-panel="drums">
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] tracking-wider mb-1">Select a Drum Sound</div>
+            <p class="text-neutral-300">Hold <strong class="text-white">sound</strong> + tap any pad (<strong class="text-white">1–16</strong>). All 16 sounds are synthesized in real time:</p>
+          </div>
+          <div class="manual-card grid grid-cols-2 gap-x-3 gap-y-1 text-[10px] text-neutral-300">
+            <div><strong class="text-white">1</strong> Kick</div><div><strong class="text-white">9</strong> Rimshot</div>
+            <div><strong class="text-white">2</strong> Snare</div><div><strong class="text-white">10</strong> Cowbell</div>
+            <div><strong class="text-white">3</strong> Closed Hat</div><div><strong class="text-white">11</strong> Cymbal / Crash</div>
+            <div><strong class="text-white">4</strong> Open Hat</div><div><strong class="text-white">12</strong> Sub / 808 Boom</div>
+            <div><strong class="text-white">5</strong> Clap</div><div><strong class="text-white">13</strong> Glitch Click</div>
+            <div><strong class="text-white">6</strong> Low Tom</div><div><strong class="text-white">14</strong> Noise Sweep</div>
+            <div><strong class="text-white">7</strong> Mid Tom</div><div><strong class="text-white">15</strong> Blip / Synth</div>
+            <div><strong class="text-white">8</strong> High Tom</div><div><strong class="text-white">16</strong> FM Metal Hit</div>
+          </div>
+        </div>
+
+        <div class="manual-panel hidden space-y-2.5" data-panel="seq">
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] tracking-wider mb-1">Write Steps &amp; Accents</div>
+            <p class="text-neutral-300">Tap <strong class="text-white">write</strong> so the red LED lights up, then tap pads <strong class="text-white">1–16</strong> to toggle steps for the selected drum. Toggle <strong class="text-amber-300">accent</strong> ON before tapping steps to boost their velocity (amber LED).</p>
+          </div>
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] tracking-wider mb-1">Patterns &amp; Pattern Chaining</div>
+            <p class="text-neutral-300">Hold <strong class="text-white">pattern</strong> + tap a pad (<strong class="text-white">1–16</strong>) to switch to that pattern. Hold <strong class="text-white">pattern</strong> and tap <em>multiple</em> pads in order to build a live chain (shown as <code class="text-amber-200">CH:</code> on the LCD).</p>
+          </div>
+        </div>
+
+        <div class="manual-panel hidden space-y-2.5" data-panel="knobs">
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] tracking-wider mb-1">Normal Mode (Per-Sound)</div>
+            <p class="text-neutral-300">Drag vertically on <strong class="text-white">Knob A</strong> to adjust <strong class="text-amber-200">Pitch</strong> and <strong class="text-white">Knob B</strong> to adjust <strong class="text-amber-200">Decay</strong> for the selected drum sound.</p>
+          </div>
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] tracking-wider mb-1">BPM Mode (Tempo &amp; Swing)</div>
+            <p class="text-neutral-300">Tap <strong class="text-white">bpm</strong> to toggle BPM mode. Now <strong class="text-white">Knob A</strong> sets Tempo (<strong class="text-white">60–240 BPM</strong>) and <strong class="text-white">Knob B</strong> sets Swing (<strong class="text-white">0–50%</strong>).</p>
+          </div>
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] tracking-wider mb-1">Per-Step Parameter Locks</div>
+            <p class="text-neutral-300">In <strong class="text-white">write</strong> mode, press and hold any active step pad while dragging Knob A or B to lock that step’s Pitch and Decay individually.</p>
+          </div>
+        </div>
+
+        <div class="manual-panel hidden space-y-2.5" data-panel="fx">
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] tracking-wider mb-1">Live Punch-In FX</div>
+            <p class="text-neutral-300">Hold <strong class="text-white">FX</strong> and tap/hold pads <strong class="text-white">1–16</strong> to apply real-time performance effects. Release the pad or FX button to return dry.</p>
+          </div>
+          <div class="manual-card grid grid-cols-2 gap-x-3 gap-y-1 text-[10px] text-neutral-300">
+            <div><strong class="text-white">1–3</strong> STUT 8/16/32</div><div><strong class="text-white">9</strong> DELAY</div>
+            <div><strong class="text-white">4</strong> TAPE STOP</div><div><strong class="text-white">10</strong> VIBRATO</div>
+            <div><strong class="text-white">5</strong> LP SWEEP</div><div><strong class="text-white">11</strong> PTCH DROP</div>
+            <div><strong class="text-white">6</strong> HP SWEEP</div><div><strong class="text-white">12</strong> FILL-IN</div>
+            <div><strong class="text-white">7</strong> BITCRUSH</div><div><strong class="text-white">13–15</strong> DRIVE/BP/REV</div>
+            <div><strong class="text-white">8</strong> DISTORT</div><div><strong class="text-white">16</strong> MUTE</div>
+          </div>
+        </div>
+
+        <div class="manual-panel hidden space-y-2.5" data-panel="save">
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] tracking-wider mb-1">Export &amp; Import Patterns</div>
+            <p class="text-neutral-300">Tap <strong class="text-white">Export</strong> to save all 16 patterns, BPM, swing, sound parameters, and p-locks as <code class="text-amber-200">po12-patterns.json</code>. Use <strong class="text-white">Import</strong> to reload it.</p>
+          </div>
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] tracking-wider mb-1">Factory Reset</div>
+            <p class="text-neutral-300">Tap <strong class="text-red-300">Reset</strong> to restore the default starter beats on P01–P03 and reset all drum settings to factory defaults.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * PO-12 Rhythm Web Audio Synthesizer & 16-Step Sequencer
+     */
+    (function () {
+      const DRUM_NAMES = [
+        'KICK', 'SNARE', 'C-HAT', 'O-HAT',
+        'CLAP', 'LO TOM', 'MD TOM', 'HI TOM',
+        'RIM', 'COWBEL', 'CYMBAL', 'SUB808',
+        'GLITCH', 'RISER', 'BLIP', 'FM HIT'
+      ];
+
+      const FX_LABELS = [
+        'STUT8', 'STUT16', 'STUT32', 'TAPE',
+        'LP-SWP', 'HP-SWP', 'CRUSH', 'DIST',
+        'DELAY', 'VIB', 'DROP', 'FILL',
+        'DRIVE', 'BANDP', 'CHOP', 'MUTE'
+      ];
+
+      // Each step stores null OR { accent: bool, pitch: number|null, decay: number|null }
+      function emptyPatterns() {
+        return Array.from({ length: 16 }, () =>
+          Array.from({ length: 16 }, () => Array(16).fill(null))
+        );
+      }
+
+      const state = {
+        selectedSound: 0,
+        currentPattern: 0,
+        patternChain: [0],
+        chainPos: 0,
+        patternChainBuffer: [],
+        bpm: 120,
+        swing: 0, // 0..50%
+        bpmMode: false,
+        isPlaying: false,
+        isWriteMode: false,
+        accentMode: false,
+        holdSound: false,
+        holdPattern: false,
+        holdFx: false,
+        heldWriteStep: null,
+        activeFx: null,
+        currentStep: -1,
+        params: Array.from({ length: 16 }, () => ({ pitch: 0.5, decay: 0.55 })),
+        patterns: emptyPatterns()
+      };
+
+      // Seed 3 funky starter grooves on P01, P02, P03
+      function seedStarterPatterns() {
+        state.patterns = emptyPatterns();
+        // P01: Classic Electro / House Groove
+        const p1 = state.patterns[0];
+        [0, 4, 8, 12].forEach(s => p1[0][s] = { accent: s % 8 === 0, pitch: null, decay: null });
+        [4, 12].forEach(s => p1[1][s] = { accent: true, pitch: null, decay: null });
+        [0, 2, 4, 6, 8, 10, 12, 14].forEach(s => p1[2][s] = { accent: s % 4 === 2, pitch: null, decay: null });
+        p1[3][14] = { accent: false, pitch: null, decay: null };
+        p1[4][4] = { accent: true, pitch: null, decay: null };
+        p1[4][12] = { accent: true, pitch: null, decay: null };
+        p1[9][2] = { accent: false, pitch: null, decay: null };
+        p1[9][10] = { accent: true, pitch: null, decay: null };
+
+        // P02: Syncopated Breakbeat
+        const p2 = state.patterns[1];
+        [0, 3, 6, 10, 13].forEach(s => p2[0][s] = { accent: s === 0 || s === 10, pitch: null, decay: null });
+        [4, 12, 15].forEach(s => p2[1][s] = { accent: s !== 15, pitch: null, decay: null });
+        for (let s = 0; s < 16; s += 2) p2[2][s] = { accent: false, pitch: null, decay: null };
+        p2[8][7] = { accent: true, pitch: null, decay: null };
+        p2[11][0] = { accent: true, pitch: null, decay: null };
+        p2[14][6] = { accent: false, pitch: null, decay: null };
+        p2[14][14] = { accent: true, pitch: null, decay: null };
+
+        // P03: Driving Tom & Clap Fill
+        const p3 = state.patterns[2];
+        [0, 4, 8, 12].forEach(s => p3[0][s] = { accent: true, pitch: null, decay: null });
+        [4, 12].forEach(s => p3[4][s] = { accent: true, pitch: null, decay: null });
+        p3[5][8] = { accent: true, pitch: null, decay: null };
+        p3[6][10] = { accent: false, pitch: null, decay: null };
+        p3[7][12] = { accent: true, pitch: null, decay: null };
+        p3[7][14] = { accent: true, pitch: null, decay: null };
+        p3[10][0] = { accent: true, pitch: null, decay: null };
+        p3[15][15] = { accent: true, pitch: null, decay: null };
+      }
+      seedStarterPatterns();
+
+      // Web Audio Nodes
+      let audioCtx = null;
+      let masterFilter = null;
+      let masterShaper = null;
+      let masterDelay = null;
+      let masterDelayGain = null;
+      let masterGain = null;
+      let cachedNoise = null;
+      let schedulerTimer = null;
+      let fxRepeatTimer = null;
+      let lastHit = { slot: 0, accent: false };
+
+      // DOM Refs
+      const audioUnlockBanner = document.getElementById('audioUnlockBanner');
+      const padGrid = document.getElementById('padGrid');
+      const lcdSound = document.getElementById('lcdSound');
+      const lcdPattern = document.getElementById('lcdPattern');
+      const lcdBpm = document.getElementById('lcdBpm');
+      const lcdSwing = document.getElementById('lcdSwing');
+      const lcdChain = document.getElementById('lcdChain');
+      const lcdParam = document.getElementById('lcdParam');
+      const sewingBot = document.getElementById('sewingBot');
+      const activeSoundName = document.getElementById('activeSoundName');
+      const statusToast = document.getElementById('statusToast');
+
+      const badgeSound = document.getElementById('badgeSound');
+      const badgePattern = document.getElementById('badgePattern');
+      const badgeWrite = document.getElementById('badgeWrite');
+      const badgeFx = document.getElementById('badgeFx');
+      const badgePlay = document.getElementById('badgePlay');
+      const badgeAccent = document.getElementById('badgeAccent');
+
+      const btnSound = document.getElementById('btnSound');
+      const btnPattern = document.getElementById('btnPattern');
+      const btnBpm = document.getElementById('btnBpm');
+      const btnAccent = document.getElementById('btnAccent');
+      const btnPlay = document.getElementById('btnPlay');
+      const btnWrite = document.getElementById('btnWrite');
+      const btnFx = document.getElementById('btnFx');
+
+      const ledAccent = document.getElementById('ledAccent');
+      const ledPlay = document.getElementById('ledPlay');
+      const ledWrite = document.getElementById('ledWrite');
+      const ledFx = document.getElementById('ledFx');
+
+      const knobA = document.getElementById('knobA');
+      const knobB = document.getElementById('knobB');
+      const knobAInd = document.getElementById('knobAInd');
+      const knobBInd = document.getElementById('knobBInd');
+      const knobALabel = document.getElementById('knobALabel');
+      const knobBLabel = document.getElementById('knobBLabel');
+
+      // Manual Modal Refs
+      const manualOverlay = document.getElementById('manualOverlay');
+      const btnOpenManual = document.getElementById('btnOpenManual');
+      const btnCloseManual = document.getElementById('btnCloseManual');
+      const manualTabs = Array.from(document.querySelectorAll('#manualTabs .manual-tab'));
+      const manualPanels = Array.from(document.querySelectorAll('#manualContent .manual-panel'));
+
+      // Toast helper
+      let toastTimer = null;
+      function toast(msg, ms = 1700) {
+        statusToast.textContent = msg;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          statusToast.textContent = `SND ${String(state.selectedSound + 1).padStart(2, '0')} • ${DRUM_NAMES[state.selectedSound]}`;
+        }, ms);
+      }
+
+      // Initialize Audio Engine
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+
+          masterFilter = audioCtx.createBiquadFilter();
+          masterFilter.type = 'lowpass';
+          masterFilter.frequency.value = 19000;
+          masterFilter.Q.value = 0.7;
+
+          masterShaper = audioCtx.createWaveShaper();
+          masterShaper.curve = null;
+
+          masterDelay = audioCtx.createDelay(1.0);
+          masterDelay.delayTime.value = 0.18;
+          masterDelayGain = audioCtx.createGain();
+          masterDelayGain.gain.value = 0.0;
+
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.9;
+
+          masterFilter.connect(masterShaper);
+          masterShaper.connect(masterGain);
+          // Delay throw send
+          masterShaper.connect(masterDelay);
+          masterDelay.connect(masterDelayGain);
+          masterDelayGain.connect(masterGain);
+          masterDelayGain.connect(masterDelay);
+
+          masterGain.connect(audioCtx.destination);
+          audioCtx.onstatechange = syncAudioBanner;
+
+          // Prebuild white noise buffer
+          const len = audioCtx.sampleRate * 0.7;
+          cachedNoise = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+          const data = cachedNoise.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().then(syncAudioBanner).catch(() => {});
+        }
+        syncAudioBanner();
+      }
+
+      function syncAudioBanner() {
+        const locked = !audioCtx || audioCtx.state === 'suspended';
+        audioUnlockBanner.classList.toggle('hidden', !locked);
+      }
+
+      audioUnlockBanner.addEventListener('click', () => {
+        ensureAudio();
+        triggerDrum(state.selectedSound, true);
+        toast('Audio enabled!');
+      });
+
+      // Manual Modal Controls
+      btnOpenManual.addEventListener('click', () => manualOverlay.classList.add('open'));
+      btnCloseManual.addEventListener('click', () => manualOverlay.classList.remove('open'));
+      manualOverlay.addEventListener('click', (e) => {
+        if (e.target === manualOverlay) manualOverlay.classList.remove('open');
+      });
+      manualTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const target = tab.dataset.tab;
+          manualTabs.forEach((t) => t.classList.toggle('active', t === tab));
+          manualPanels.forEach((p) => p.classList.toggle('hidden', p.dataset.panel !== target));
+        });
+      });
+
+      function makeDistortionCurve(amount) {
+        const n = 44100;
+        const curve = new Float32Array(n);
+        const deg = Math.PI / 180;
+        for (let i = 0; i < n; i++) {
+          const x = (i * 2) / n - 1;
+          curve[i] = ((3 + amount) * x * 20 * deg) / (Math.PI + amount * Math.abs(x));
+        }
+        return curve;
+      }
+
+      // Build 4x4 Pad Matrix
+      const padButtons = [];
+      const padLeds = [];
+      for (let i = 0; i < 16; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'po-btn-cell';
+
+        const btn = document.createElement('button');
+        btn.className = 'po-btn';
+        btn.dataset.index = String(i);
+        btn.innerHTML = `
+          <span class="text-[11px] font-bold leading-none">${i + 1}</span>
+          <span class="text-[5.5px] tracking-tighter text-neutral-400 mt-0.5 leading-none">${DRUM_NAMES[i]}</span>
+          <div class="pad-inner-led"></div>
+        `;
+        const innerLed = btn.querySelector('.pad-inner-led');
+
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          ensureAudio();
+          btn.classList.add('pressed');
+          handlePadDown(i);
+        });
+        const release = () => {
+          btn.classList.remove('pressed');
+          handlePadUp(i);
+        };
+        btn.addEventListener('pointerup', release);
+        btn.addEventListener('pointerleave', release);
+        btn.addEventListener('pointercancel', release);
+
+        cell.appendChild(btn);
+        padGrid.appendChild(cell);
+        padButtons.push(btn);
+        padLeds.push(innerLed);
+      }
+
+      function handlePadDown(idx) {
+        // Sound + Pad => Select drum 1-16
+        if (state.holdSound) {
+          state.selectedSound = idx;
+          triggerDrum(idx, state.accentMode);
+          toast(`SND ${idx + 1}: ${DRUM_NAMES[idx]}`);
+          updateUI();
+          return;
+        }
+
+        // Pattern + Pad => Switch pattern or build chain
+        if (state.holdPattern) {
+          state.patternChainBuffer.push(idx);
+          state.currentPattern = idx;
+          state.patternChain = [...state.patternChainBuffer];
+          state.chainPos = 0;
+          toast(`Chain: ${state.patternChain.map(p => 'P' + String(p + 1).padStart(2, '0')).join('→')}`);
+          updateUI();
+          return;
+        }
+
+        // FX + Pad => Punch-in FX
+        if (state.holdFx) {
+          applyFx(idx);
+          updateUI();
+          return;
+        }
+
+        // Write Mode => Toggle step (and hold for parameter lock)
+        if (state.isWriteMode) {
+          state.heldWriteStep = idx;
+          const track = state.patterns[state.currentPattern][state.selectedSound];
+          if (track[idx]) {
+            track[idx] = null;
+          } else {
+            track[idx] = { accent: state.accentMode, pitch: null, decay: null };
+            triggerDrum(state.selectedSound, state.accentMode);
+          }
+          updateUI();
+          return;
+        }
+
+        // Live drum trigger
+        triggerDrum(idx, state.accentMode);
+        bounceBot();
+      }
+
+      function handlePadUp(idx) {
+        if (state.heldWriteStep === idx) state.heldWriteStep = null;
+        if (state.activeFx === idx) clearFx();
+      }
+
+      function bounceBot() {
+        sewingBot.classList.remove('bouncing');
+        void sewingBot.offsetWidth;
+        sewingBot.classList.add('bouncing');
+      }
+
+      // 16 Real-Time Synthesized Drum Voices
+      function triggerDrum(slot, accent = false, stepLock = null) {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const base = state.params[slot];
+        const pVal = stepLock && stepLock.pitch !== null ? stepLock.pitch : base.pitch;
+        const dVal = stepLock && stepLock.decay !== null ? stepLock.decay : base.decay;
+
+        const pitchMult = Math.pow(2, (pVal - 0.5) * 1.6);
+        const decayScale = 0.25 + dVal * 1.5;
+        const vel = accent ? 1.0 : 0.68;
+
+        lastHit = { slot, accent };
+
+        const out = audioCtx.createGain();
+        out.gain.setValueAtTime(vel, now);
+        out.connect(masterFilter);
+
+        switch (slot) {
+          case 0: { // 1. Kick (Deep Punchy)
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.frequency.setValueAtTime(155 * pitchMult, now);
+            o.frequency.exponentialRampToValueAtTime(38 * pitchMult, now + 0.14);
+            g.gain.setValueAtTime(1.0, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.34 * decayScale);
+            o.connect(g).connect(out);
+            o.start(now); o.stop(now + 0.4 * decayScale);
+            break;
+          }
+          case 1: { // 2. Snare (Noise + Tone)
+            const n = audioCtx.createBufferSource();
+            n.buffer = cachedNoise;
+            const f = audioCtx.createBiquadFilter();
+            f.type = 'highpass'; f.frequency.value = 1100 * pitchMult;
+            const ng = audioCtx.createGain();
+            ng.gain.setValueAtTime(0.75, now);
+            ng.gain.exponentialRampToValueAtTime(0.001, now + 0.19 * decayScale);
+            n.connect(f).connect(ng).connect(out);
+            n.start(now); n.stop(now + 0.22 * decayScale);
+
+            const o = audioCtx.createOscillator();
+            const og = audioCtx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(195 * pitchMult, now);
+            o.frequency.exponentialRampToValueAtTime(110 * pitchMult, now + 0.09);
+            og.gain.setValueAtTime(0.55, now);
+            og.gain.exponentialRampToValueAtTime(0.001, now + 0.12 * decayScale);
+            o.connect(og).connect(out);
+            o.start(now); o.stop(now + 0.15 * decayScale);
+            break;
+          }
+          case 2: { // 3. Closed Hi-Hat (Metallic)
+            const n = audioCtx.createBufferSource();
+            n.buffer = cachedNoise;
+            const f = audioCtx.createBiquadFilter();
+            f.type = 'highpass'; f.frequency.value = 6800 * pitchMult;
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.45, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.055 * decayScale);
+            n.connect(f).connect(g).connect(out);
+            n.start(now); n.stop(now + 0.08 * decayScale);
+            break;
+          }
+          case 3: { // 4. Open Hi-Hat
+            const n = audioCtx.createBufferSource();
+            n.buffer = cachedNoise;
+            const f = audioCtx.createBiquadFilter();
+            f.type = 'highpass'; f.frequency.value = 5800 * pitchMult;
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.42, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.34 * decayScale);
+            n.connect(f).connect(g).connect(out);
+            n.start(now); n.stop(now + 0.4 * decayScale);
+            break;
+          }
+          case 4: { // 5. Clap (Layered Multi-Tap)
+            [0, 0.014, 0.028].forEach((offset, idx) => {
+              const n = audioCtx.createBufferSource();
+              n.buffer = cachedNoise;
+              const f = audioCtx.createBiquadFilter();
+              f.type = 'bandpass'; f.frequency.value = 1650 * pitchMult; f.Q.value = 1.8;
+              const g = audioCtx.createGain();
+              const dur = idx === 2 ? 0.18 * decayScale : 0.02;
+              g.gain.setValueAtTime(0.6, now + offset);
+              g.gain.exponentialRampToValueAtTime(0.001, now + offset + dur);
+              n.connect(f).connect(g).connect(out);
+              n.start(now + offset); n.stop(now + offset + dur + 0.02);
+            });
+            break;
+          }
+          case 5: // 6. Low Tom
+          case 6: // 7. Mid Tom
+          case 7: { // 8. High Tom
+            const baseF = slot === 5 ? 115 : slot === 6 ? 170 : 255;
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.frequency.setValueAtTime(baseF * pitchMult, now);
+            o.frequency.exponentialRampToValueAtTime(baseF * 0.48 * pitchMult, now + 0.18 * decayScale);
+            g.gain.setValueAtTime(0.85, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.25 * decayScale);
+            o.connect(g).connect(out);
+            o.start(now); o.stop(now + 0.3 * decayScale);
+            break;
+          }
+          case 8: { // 9. Rimshot
+            const o = audioCtx.createOscillator();
+            o.type = 'square';
+            o.frequency.setValueAtTime(520 * pitchMult, now);
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.5, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.045 * decayScale);
+            o.connect(g).connect(out);
+            o.start(now); o.stop(now + 0.06 * decayScale);
+            break;
+          }
+          case 9: { // 10. Cowbell (Dual Oscillator)
+            [540, 800].forEach(freq => {
+              const o = audioCtx.createOscillator();
+              o.type = 'square';
+              o.frequency.setValueAtTime(freq * pitchMult, now);
+              const f = audioCtx.createBiquadFilter();
+              f.type = 'bandpass'; f.frequency.value = 700 * pitchMult; f.Q.value = 3;
+              const g = audioCtx.createGain();
+              g.gain.setValueAtTime(0.32, now);
+              g.gain.exponentialRampToValueAtTime(0.001, now + 0.22 * decayScale);
+              o.connect(f).connect(g).connect(out);
+              o.start(now); o.stop(now + 0.25 * decayScale);
+            });
+            break;
+          }
+          case 10: { // 11. Cymbal / Crash
+            const n = audioCtx.createBufferSource();
+            n.buffer = cachedNoise;
+            const f = audioCtx.createBiquadFilter();
+            f.type = 'highpass'; f.frequency.value = 3800 * pitchMult;
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.45, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.62 * decayScale);
+            n.connect(f).connect(g).connect(out);
+            n.start(now); n.stop(now + 0.68 * decayScale);
+            break;
+          }
+          case 11: { // 12. Sub Bass / 808 Boom
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(92 * pitchMult, now);
+            o.frequency.exponentialRampToValueAtTime(34 * pitchMult, now + 0.35 * decayScale);
+            g.gain.setValueAtTime(1.0, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.55 * decayScale);
+            o.connect(g).connect(out);
+            o.start(now); o.stop(now + 0.6 * decayScale);
+            break;
+          }
+          case 12: { // 13. Lo-Fi Click / Glitch Perc
+            const o = audioCtx.createOscillator();
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(1800 * pitchMult, now);
+            o.frequency.exponentialRampToValueAtTime(180 * pitchMult, now + 0.03);
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.55, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.05 * decayScale);
+            o.connect(g).connect(out);
+            o.start(now); o.stop(now + 0.07 * decayScale);
+            break;
+          }
+          case 13: { // 14. Noise Sweep / Riser
+            const n = audioCtx.createBufferSource();
+            n.buffer = cachedNoise;
+            const f = audioCtx.createBiquadFilter();
+            f.type = 'bandpass'; f.Q.value = 3;
+            f.frequency.setValueAtTime(300 * pitchMult, now);
+            f.frequency.exponentialRampToValueAtTime(3600 * pitchMult, now + 0.32 * decayScale);
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.02, now);
+            g.gain.linearRampToValueAtTime(0.45, now + 0.25 * decayScale);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.38 * decayScale);
+            n.connect(f).connect(g).connect(out);
+            n.start(now); n.stop(now + 0.42 * decayScale);
+            break;
+          }
+          case 14: { // 15. Blip / Synth Perc
+            const o = audioCtx.createOscillator();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(660 * pitchMult, now);
+            o.frequency.setValueAtTime(990 * pitchMult, now + 0.04);
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.5, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.14 * decayScale);
+            o.connect(g).connect(out);
+            o.start(now); o.stop(now + 0.16 * decayScale);
+            break;
+          }
+          default: { // 16. FM Metallic Hit
+            const carrier = audioCtx.createOscillator();
+            const mod = audioCtx.createOscillator();
+            const modGain = audioCtx.createGain();
+            carrier.frequency.setValueAtTime(340 * pitchMult, now);
+            mod.frequency.setValueAtTime(730 * pitchMult, now);
+            modGain.gain.setValueAtTime(620, now);
+            modGain.gain.exponentialRampToValueAtTime(20, now + 0.22 * decayScale);
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.48, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.28 * decayScale);
+            mod.connect(modGain).connect(carrier.frequency);
+            carrier.connect(g).connect(out);
+            mod.start(now); carrier.start(now);
+            mod.stop(now + 0.32 * decayScale); carrier.stop(now + 0.32 * decayScale);
+            break;
+          }
+        }
+      }
+
+      // 16 Punch-In Performance FX
+      function applyFx(fxIdx) {
+        state.activeFx = fxIdx;
+        clearInterval(fxRepeatTimer);
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+
+        switch (fxIdx) {
+          case 0: // STUT 1/8
+          case 1: // STUT 1/16
+          case 2: // STUT 1/32
+          case 11: { // FILL-IN
+            const ms = fxIdx === 0 ? 150 : fxIdx === 1 ? 85 : fxIdx === 2 ? 52 : 70;
+            const slot = fxIdx === 11 ? 1 : lastHit.slot;
+            fxRepeatTimer = setInterval(() => triggerDrum(slot, true), ms);
+            break;
+          }
+          case 3: // TAPE STOP
+            masterFilter.type = 'lowpass';
+            masterFilter.frequency.setValueAtTime(1600, now);
+            masterFilter.frequency.exponentialRampToValueAtTime(180, now + 0.35);
+            break;
+          case 4: // LP SWEEP
+            masterFilter.type = 'lowpass';
+            masterFilter.frequency.setValueAtTime(420, now);
+            masterFilter.Q.setValueAtTime(7, now);
+            break;
+          case 5: // HP SWEEP
+            masterFilter.type = 'highpass';
+            masterFilter.frequency.setValueAtTime(1600, now);
+            masterFilter.Q.setValueAtTime(5, now);
+            break;
+          case 6: // BITCRUSH
+          case 7: // DIST
+          case 12: // DRIVE
+            masterShaper.curve = makeDistortionCurve(fxIdx === 6 ? 220 : fxIdx === 7 ? 110 : 60);
+            break;
+          case 8: // DELAY THROW
+            masterDelay.delayTime.setValueAtTime(60 / state.bpm / 2, now);
+            masterDelayGain.gain.setValueAtTime(0.55, now);
+            break;
+          case 13: // BANDPASS
+            masterFilter.type = 'bandpass';
+            masterFilter.frequency.setValueAtTime(1100, now);
+            masterFilter.Q.setValueAtTime(4, now);
+            break;
+          case 15: // MUTE
+            masterGain.gain.setValueAtTime(0.0, now);
+            break;
+          default:
+            masterFilter.type = 'lowpass';
+            masterFilter.frequency.setValueAtTime(950, now);
+            break;
+        }
+        toast(`FX: ${FX_LABELS[fxIdx]}`);
+      }
+
+      function clearFx() {
+        state.activeFx = null;
+        clearInterval(fxRepeatTimer);
+        if (masterFilter && audioCtx) {
+          const now = audioCtx.currentTime;
+          masterFilter.type = 'lowpass';
+          masterFilter.frequency.setValueAtTime(19000, now);
+          masterFilter.Q.setValueAtTime(0.7, now);
+          masterShaper.curve = null;
+          masterDelayGain.gain.setValueAtTime(0.0, now);
+          masterGain.gain.setValueAtTime(0.9, now);
+        }
+        updateUI();
+      }
+
+      // Sequencer Clock with Swing & Pattern Chaining
+      function startSequencer() {
+        ensureAudio();
+        state.isPlaying = true;
+        state.currentStep = -1;
+        tickStep();
+        updateUI();
+      }
+
+      function stopSequencer() {
+        state.isPlaying = false;
+        clearTimeout(schedulerTimer);
+        state.currentStep = -1;
+        updateUI();
+      }
+
+      function tickStep() {
+        if (!state.isPlaying) return;
+        state.currentStep = (state.currentStep + 1) % 16;
+
+        // Advance pattern chain on wrap
+        if (state.currentStep === 0 && state.patternChain.length > 1) {
+          state.chainPos = (state.chainPos + 1) % state.patternChain.length;
+          state.currentPattern = state.patternChain[state.chainPos];
+        }
+
+        const pat = state.patterns[state.currentPattern];
+        for (let s = 0; s < 16; s++) {
+          const stepObj = pat[s][state.currentStep];
+          if (stepObj) {
+            triggerDrum(s, stepObj.accent, stepObj);
+          }
+        }
+
+        if (state.currentStep % 4 === 0) bounceBot();
+        updateUI();
+
+        const sixteenthMs = (60 / state.bpm / 4) * 1000;
+        const swingRatio = state.swing / 100; // 0..0.5
+        const delay = state.currentStep % 2 === 0
+          ? sixteenthMs * (1 + swingRatio * 0.5)
+          : sixteenthMs * (1 - swingRatio * 0.5);
+
+        schedulerTimer = setTimeout(tickStep, Math.max(38, delay));
+      }
+
+      // Rotary Knobs A & B (Vertical Touch/Mouse Drag + P-Locks)
+      function bindKnob(el, which) {
+        let dragging = false;
+        let startY = 0;
+        let startVal = 0;
+
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          ensureAudio();
+          dragging = true;
+          startY = e.clientY;
+          startVal = getKnobVal(which);
+          el.setPointerCapture(e.pointerId);
+        });
+        el.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const dy = startY - e.clientY;
+          const next = Math.max(0, Math.min(1, startVal + dy / 140));
+          setKnobVal(which, next);
+          updateUI();
+        });
+        const end = () => { dragging = false; };
+        el.addEventListener('pointerup', end);
+        el.addEventListener('pointercancel', end);
+      }
+
+      function getKnobVal(which) {
+        if (state.bpmMode) {
+          return which === 'A' ? (state.bpm - 60) / 180 : state.swing / 50;
+        }
+        const p = state.params[state.selectedSound];
+        return which === 'A' ? p.pitch : p.decay;
+      }
+
+      function setKnobVal(which, val) {
+        if (state.bpmMode) {
+          if (which === 'A') state.bpm = Math.round(60 + val * 180);
+          else state.swing = Math.round(val * 50);
+          return;
+        }
+        // Per-step parameter lock if holding a step in Write mode
+        if (state.isWriteMode && state.heldWriteStep !== null) {
+          const stepObj = state.patterns[state.currentPattern][state.selectedSound][state.heldWriteStep];
+          if (stepObj) {
+            if (which === 'A') stepObj.pitch = val; else stepObj.decay = val;
+            toast(`P-Lock Step ${state.heldWriteStep + 1}`);
+            return;
+          }
+        }
+        const p = state.params[state.selectedSound];
+        if (which === 'A') p.pitch = val; else p.decay = val;
+      }
+
+      bindKnob(knobA, 'A');
+      bindKnob(knobB, 'B');
+
+      // Function Buttons
+      function bindHold(btn, flag) {
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          ensureAudio();
+          state[flag] = true;
+          if (flag === 'holdPattern') state.patternChainBuffer = [];
+          btn.classList.add('active');
+          updateUI();
+        });
+        const rel = () => {
+          state[flag] = false;
+          btn.classList.remove('active');
+          if (flag === 'holdFx' && state.activeFx !== null) clearFx();
+          updateUI();
+        };
+        btn.addEventListener('pointerup', rel);
+        btn.addEventListener('pointerleave', rel);
+        btn.addEventListener('pointercancel', rel);
+      }
+
+      bindHold(btnSound, 'holdSound');
+      bindHold(btnPattern, 'holdPattern');
+      bindHold(btnFx, 'holdFx');
+
+      btnBpm.addEventListener('click', () => {
+        ensureAudio();
+        state.bpmMode = !state.bpmMode;
+        toast(state.bpmMode ? 'Knobs: A=BPM, B=Swing' : 'Knobs: A=Pitch, B=Decay');
+        updateUI();
+      });
+
+      btnAccent.addEventListener('click', () => {
+        ensureAudio();
+        state.accentMode = !state.accentMode;
+        toast(state.accentMode ? 'ACCENT ON' : 'ACCENT OFF');
+        updateUI();
+      });
+
+      btnPlay.addEventListener('click', () => {
+        ensureAudio();
+        if (state.isPlaying) stopSequencer(); else startSequencer();
+      });
+
+      btnWrite.addEventListener('click', () => {
+        ensureAudio();
+        state.isWriteMode = !state.isWriteMode;
+        toast(state.isWriteMode ? 'WRITE mode ON' : 'WRITE mode OFF');
+        updateUI();
+      });
+
+      // Export / Import / Reset
+      document.getElementById('btnExport').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify({
+          bpm: state.bpm,
+          swing: state.swing,
+          params: state.params,
+          patterns: state.patterns
+        }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'po12-patterns.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        toast('Exported po12-patterns.json');
+      });
+
+      document.getElementById('btnImport').addEventListener('click', () => {
+        document.getElementById('importFileInput').click();
+      });
+
+      document.getElementById('importFileInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const d = JSON.parse(r.result);
+            if (d.bpm) state.bpm = d.bpm;
+            if (typeof d.swing === 'number') state.swing = d.swing;
+            if (Array.isArray(d.params)) state.params = d.params;
+            if (Array.isArray(d.patterns)) state.patterns = d.patterns;
+            toast('Patterns imported!');
+            updateUI();
+          } catch {
+            toast('Invalid JSON file');
+          }
+        };
+        r.readAsText(file);
+      });
+
+      document.getElementById('btnReset').addEventListener('click', () => {
+        state.bpm = 120;
+        state.swing = 0;
+        state.patternChain = [0];
+        state.currentPattern = 0;
+        state.params = Array.from({ length: 16 }, () => ({ pitch: 0.5, decay: 0.55 }));
+        seedStarterPatterns();
+        toast('Factory beats restored');
+        updateUI();
+      });
+
+      // UI Sync
+      function updateUI() {
+        badgeSound.classList.toggle('active', state.holdSound);
+        badgePattern.classList.toggle('active', state.holdPattern);
+        badgeWrite.classList.toggle('active', state.isWriteMode);
+        badgeFx.classList.toggle('active', state.holdFx || state.activeFx !== null);
+        badgePlay.classList.toggle('active', state.isPlaying);
+        badgeAccent.classList.toggle('active', state.accentMode);
+
+        btnBpm.classList.toggle('bpm-active', state.bpmMode);
+        btnAccent.classList.toggle('accent-active', state.accentMode);
+        ledAccent.classList.toggle('on', state.accentMode);
+        ledPlay.classList.toggle('on', state.isPlaying);
+        ledWrite.classList.toggle('on', state.isWriteMode);
+        ledFx.classList.toggle('on', state.holdFx || state.activeFx !== null);
+
+        lcdSound.textContent = String(state.selectedSound + 1).padStart(2, '0');
+        lcdPattern.textContent = `P${String(state.currentPattern + 1).padStart(2, '0')}`;
+        lcdBpm.textContent = String(state.bpm);
+        lcdSwing.textContent = String(state.swing);
+        lcdChain.textContent = 'CH: ' + state.patternChain.map(p => String(p + 1).padStart(2, '0')).join('-');
+        activeSoundName.textContent = `${String(state.selectedSound + 1).padStart(2, '0')}: ${DRUM_NAMES[state.selectedSound]}`;
+
+        const a = getKnobVal('A');
+        const b = getKnobVal('B');
+        knobAInd.style.transform = `translateX(-50%) rotate(${-135 + a * 270}deg)`;
+        knobBInd.style.transform = `translateX(-50%) rotate(${-135 + b * 270}deg)`;
+
+        if (state.bpmMode) {
+          knobALabel.textContent = 'A:BPM';
+          knobBLabel.textContent = 'B:SWNG';
+          lcdParam.textContent = `TM:${state.bpm} SW:${state.swing}%`;
+        } else {
+          knobALabel.textContent = 'A:PTCH';
+          knobBLabel.textContent = 'B:DCAY';
+          const pt = Math.round((a - 0.5) * 24);
+          lcdParam.textContent = `PT:${pt >= 0 ? '+' : ''}${pt} DC:${Math.round(b * 100)}`;
+        }
+
+        const track = state.patterns[state.currentPattern][state.selectedSound];
+        for (let i = 0; i < 16; i++) {
+          const stepObj = track[i];
+          const isPlayhead = state.isPlaying && state.currentStep === i;
+          padLeds[i].classList.toggle('on', !!stepObj && !stepObj.accent);
+          padLeds[i].classList.toggle('accent', !!stepObj && stepObj.accent);
+          padLeds[i].classList.toggle('playhead', isPlayhead);
+
+          const isSelected = (state.holdSound && i === state.selectedSound) ||
+                             (state.holdPattern && i === state.currentPattern);
+          padButtons[i].classList.toggle('selected-slot', isSelected);
+        }
+      }
+
+      updateUI();
+      syncAudioBanner();
+    })();
+  </script>
+</body>
+</html>
