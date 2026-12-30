@@ -340,9 +340,79 @@
       letter-spacing: 0.03em;
       line-height: 1;
     }
+
+    /* Slide-Up Manual Modal */
+    .manual-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(8, 9, 11, 0.82);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .manual-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .manual-sheet {
+      width: min(100vw, 430px);
+      max-height: 84dvh;
+      background: var(--pcb-bg);
+      border: 2px solid #383b42;
+      border-bottom: none;
+      border-radius: 18px 18px 0 0;
+      box-shadow: 0 -18px 48px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      transform: translateY(24px);
+      transition: transform 0.22s ease;
+      overflow: hidden;
+    }
+    .manual-overlay.open .manual-sheet {
+      transform: translateY(0);
+    }
+    .manual-tab {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 6px 9px;
+      border-radius: 6px;
+      background: #101113;
+      border: 1px solid #34373e;
+      color: #a3a3a3;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .manual-tab.active {
+      background: var(--lcd-bg);
+      color: var(--lcd-ink);
+      border-color: var(--lcd-bg);
+    }
+    .manual-card {
+      background: #121316;
+      border: 1px solid #2a2d33;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
   </style>
 </head>
 <body class="py-4 px-2">
+
+  <!-- AUDIO UNLOCK BANNER (shown when AudioContext is suspended) -->
+  <button id="audioUnlockBanner" type="button"
+    class="mb-2.5 w-[min(94vw,390px)] px-3 py-2 rounded-lg bg-amber-500/15 border border-amber-400/70 text-amber-200 text-[10px] font-bold tracking-[0.08em] uppercase flex items-center justify-between gap-2 shadow-lg active:scale-[0.99] transition">
+    <span class="flex items-center gap-2">
+      <span class="inline-block w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+      Tap to enable audio
+    </span>
+    <span class="text-[8px] text-amber-300/80 font-mono">iOS: Silent OFF</span>
+  </button>
 
   <!-- MAIN PO-33 K.O.! HARDWARE CHASSIS -->
   <div class="po-chassis" id="poChassis">
@@ -514,9 +584,15 @@
   </div>
 
   <!-- Subtle Utility Bar Outside PCB Bezel -->
-  <div class="mt-3 w-[min(94vw,390px)] flex items-center justify-between gap-2 px-1 text-[10px] text-neutral-400">
-    <span id="statusToast" class="truncate text-amber-300/90">Tap any pad to wake audio</span>
-    <div class="flex items-center gap-1.5 shrink-0">
+  <div class="mt-3 w-[min(94vw,390px)] flex flex-col gap-2 px-1 text-[10px] text-neutral-400">
+    <div class="flex items-center justify-between gap-2">
+      <span id="statusToast" class="truncate text-amber-300/90">Tap any pad to wake audio</span>
+      <button id="btnOpenManual" type="button"
+        class="shrink-0 px-2.5 py-1 rounded bg-amber-500/15 border border-amber-500/60 hover:border-amber-300 text-amber-200 font-bold tracking-wider uppercase transition">
+        Guide / Manual
+      </button>
+    </div>
+    <div class="flex items-center justify-end gap-1.5 flex-wrap">
       <button id="btnKnobMode" class="px-2 py-1 rounded bg-neutral-900 border border-neutral-700 hover:border-amber-500 text-neutral-200 transition" title="Cycle Knob Mode (Tone/Filter/Trim)">Mode: TON</button>
       <button id="btnExport" class="px-2 py-1 rounded bg-neutral-900 border border-neutral-700 hover:border-neutral-500 text-neutral-300 transition">Export</button>
       <button id="btnImport" class="px-2 py-1 rounded bg-neutral-900 border border-neutral-700 hover:border-neutral-500 text-neutral-300 transition">Import</button>
@@ -524,6 +600,121 @@
     </div>
   </div>
   <input type="file" id="importFileInput" accept="application/json" class="hidden" />
+
+  <!-- PO-33 K.O.! INSTRUCTIONS MANUAL MODAL -->
+  <div id="manualOverlay" class="manual-overlay" role="dialog" aria-modal="true" aria-labelledby="manualTitle">
+    <div class="manual-sheet">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-4 py-3 border-b border-neutral-800 bg-[#131417]">
+        <div>
+          <div id="manualTitle" class="text-[11px] font-bold tracking-[0.16em] text-neutral-100 uppercase">
+            PO-33 <span class="text-amber-400">K.O.!</span> Operator Manual
+          </div>
+          <div class="text-[9px] text-neutral-400 tracking-wider uppercase">Quick-Start &amp; Reference Guide</div>
+        </div>
+        <button id="btnCloseManual" type="button" aria-label="Close Manual"
+          class="w-9 h-9 rounded-full bg-neutral-900 border border-neutral-600 hover:border-amber-400 text-neutral-100 font-bold text-sm flex items-center justify-center active:scale-95 transition">
+          X
+        </button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="flex items-center gap-1.5 px-3 py-2.5 overflow-x-auto border-b border-neutral-800/90 bg-[#141518]" id="manualTabs">
+        <button type="button" class="manual-tab active" data-tab="start">1. Start &amp; Audio</button>
+        <button type="button" class="manual-tab" data-tab="slots">2. Slots &amp; Mic</button>
+        <button type="button" class="manual-tab" data-tab="seq">3. Sequencer</button>
+        <button type="button" class="manual-tab" data-tab="knobs">4. Knobs A &amp; B</button>
+        <button type="button" class="manual-tab" data-tab="fx">5. Punch-In FX</button>
+        <button type="button" class="manual-tab" data-tab="save">6. Save / Reset</button>
+      </div>
+
+      <!-- Tab Content -->
+      <div class="p-4 overflow-y-auto space-y-3 text-[11px] leading-relaxed text-neutral-200" id="manualContent">
+        <div class="manual-panel space-y-2.5" data-panel="start">
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] tracking-wider mb-1">Unlock Sound on Mobile</div>
+            <p class="text-neutral-300">Mobile browsers mute audio until you interact directly with the page. Tap the <strong class="text-amber-200">Tap to enable audio</strong> banner or press any numbered pad (<strong class="text-white">1–16</strong>).</p>
+          </div>
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] tracking-wider mb-1">iPhone / iPad Silent Switch Tip</div>
+            <p class="text-neutral-300">Web Audio respects the physical <strong class="text-white">Ring/Silent</strong> switch on iOS. Flip silent mode OFF and turn up media volume if you don’t hear sound.</p>
+          </div>
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] tracking-wider mb-1">First Beat in 3 Seconds</div>
+            <p class="text-neutral-300">Tap <strong class="text-white">play</strong> to hear the pre-loaded starter groove on Pattern <strong class="text-white">P01</strong>. While playing, tap pads <strong class="text-white">1–16</strong> to jam live over it.</p>
+          </div>
+        </div>
+
+        <div class="manual-panel hidden space-y-2.5" data-panel="slots">
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] tracking-wider mb-1">Melodic Bank (Slots 1–8)</div>
+            <p class="text-neutral-300">Hold <strong class="text-white">sound</strong> + tap <strong class="text-white">1–8</strong> to pick a melodic instrument (E.Piano, Lo-Pad, Bass, Pluck, Brass, Bell, Chip, Vocal). All 16 pads play that sound chromatically across pitches.</p>
+          </div>
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] tracking-wider mb-1">Drum Bank (Slots 9–16)</div>
+            <p class="text-neutral-300">Hold <strong class="text-white">sound</strong> + tap <strong class="text-white">9–16</strong> for drums (Kick, Snare, C-Hat, O-Hat, Clap, Rim, Tom, Crash). Recorded drum samples are automatically sliced across the 16 pads.</p>
+          </div>
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] tracking-wider mb-1">Live Microphone Sampling</div>
+            <p class="text-neutral-300">Hold <strong class="text-red-300">rec</strong> + press and hold any pad (<strong class="text-white">1–16</strong>). Speak or play a sound near your mic, then release the pad to stop recording. Watch the LCD level meter move while sampling.</p>
+          </div>
+        </div>
+
+        <div class="manual-panel hidden space-y-2.5" data-panel="seq">
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] tracking-wider mb-1">Programming Steps (Write Mode)</div>
+            <p class="text-neutral-300">Tap <strong class="text-white">write</strong> so the <strong class="text-red-400">WRT</strong> badge and red LED light up. Tap any pad (<strong class="text-white">1–16</strong>) to toggle that step on or off for the currently selected sound.</p>
+          </div>
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] tracking-wider mb-1">Switching Patterns (P01–P16)</div>
+            <p class="text-neutral-300">Hold <strong class="text-white">pattern</strong> + tap <strong class="text-white">1–16</strong> to switch between 16 independent pattern slots.</p>
+          </div>
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] tracking-wider mb-1">Playback &amp; Tempo</div>
+            <p class="text-neutral-300">Tap <strong class="text-white">play</strong> to start/stop the chasing LED playhead. Tap <strong class="text-white">bpm</strong> to cycle tempos (<strong class="text-white">80 / 120 / 140 / 160</strong> BPM).</p>
+          </div>
+        </div>
+
+        <div class="manual-panel hidden space-y-2.5" data-panel="knobs">
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] tracking-wider mb-1">How to Turn Knobs</div>
+            <p class="text-neutral-300">Press and <strong class="text-white">drag vertically</strong> (up/down) on Knob <strong class="text-white">A</strong> or Knob <strong class="text-white">B</strong>. Tap the <strong class="text-white">Mode</strong> button in the bottom utility bar to switch knob pages:</p>
+          </div>
+          <div class="manual-card space-y-1.5 text-neutral-300">
+            <div><strong class="text-amber-200">TON:</strong> A = Pitch (-12 to +12) &bull; B = Volume</div>
+            <div><strong class="text-amber-200">FLT:</strong> A = Filter Cutoff &bull; B = Resonance</div>
+            <div><strong class="text-amber-200">TRM:</strong> A = Sample Start &bull; B = Length</div>
+            <div><strong class="text-amber-200">BPM:</strong> Tap <strong class="text-white">bpm</strong> button for tempo presets. Swing is displayed on the LCD (<strong class="text-white">SW</strong>).</div>
+          </div>
+        </div>
+
+        <div class="manual-panel hidden space-y-2.5" data-panel="fx">
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] tracking-wider mb-1">Live Punch-In FX</div>
+            <p class="text-neutral-300">Hold <strong class="text-white">FX</strong> and tap/hold any pad (<strong class="text-white">1–16</strong>) to apply real-time performance effects. Release the pad or <strong class="text-white">FX</strong> to return to the dry mix.</p>
+          </div>
+          <div class="manual-card space-y-1 text-neutral-300 text-[10px]">
+            <div><strong class="text-white">1–4:</strong> LOOP16 / 12 / 8 / 4 (stutter repeats)</div>
+            <div><strong class="text-white">5–6:</strong> LP-SWP / HP-SWP (filter sweeps)</div>
+            <div><strong class="text-white">7, 14:</strong> CRUSH / DIST (bitcrush &amp; drive)</div>
+            <div><strong class="text-white">12:</strong> STUT (rapid retrigger)</div>
+            <div><strong class="text-white">16:</strong> MUTE (kill master output)</div>
+          </div>
+        </div>
+
+        <div class="manual-panel hidden space-y-2.5" data-panel="save">
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] tracking-wider mb-1">Export &amp; Import Kits</div>
+            <p class="text-neutral-300">Use <strong class="text-white">Export</strong> to download your patterns, BPM, swing, and knob settings as <code class="text-amber-200">po33-kit.json</code>. Use <strong class="text-white">Import</strong> to reload a saved kit anytime.</p>
+          </div>
+          <div class="manual-card">
+            <div class="text-amber-300 font-bold uppercase text-[10px] tracking-wider mb-1">Factory Reset</div>
+            <p class="text-neutral-300">Tap <strong class="text-red-300">Reset</strong> to clear custom mic samples, reset all 16 patterns, and restore the default starter groove at 120 BPM.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script>
     /**
@@ -645,6 +836,13 @@
       const btnPlay = document.getElementById('btnPlay');
       const btnWrite = document.getElementById('btnWrite');
       const btnKnobMode = document.getElementById('btnKnobMode');
+      const audioUnlockBanner = document.getElementById('audioUnlockBanner');
+
+      const manualOverlay = document.getElementById('manualOverlay');
+      const btnOpenManual = document.getElementById('btnOpenManual');
+      const btnCloseManual = document.getElementById('btnCloseManual');
+      const manualTabs = Array.from(document.querySelectorAll('#manualTabs .manual-tab'));
+      const manualPanels = Array.from(document.querySelectorAll('#manualContent .manual-panel'));
 
       const ledRec = document.getElementById('ledRec');
       const ledFx = document.getElementById('ledFx');
@@ -692,13 +890,46 @@
           masterGain.connect(masterAnalyser);
           masterAnalyser.connect(audioCtx.destination);
 
+          audioCtx.onstatechange = syncAudioBanner;
           startMeterLoop();
         }
         if (audioCtx.state === 'suspended') {
-          audioCtx.resume();
+          audioCtx.resume().then(syncAudioBanner).catch(() => {});
         }
         state.audioReady = true;
+        syncAudioBanner();
       }
+
+      function syncAudioBanner() {
+        const isLocked = !audioCtx || audioCtx.state === 'suspended';
+        audioUnlockBanner.classList.toggle('hidden', !isLocked);
+      }
+
+      audioUnlockBanner.addEventListener('click', () => {
+        ensureAudio();
+        triggerSound(state.selectedSound, 0);
+        toast('Audio enabled!');
+      });
+
+      // Manual Modal Controls
+      function openManual() {
+        manualOverlay.classList.add('open');
+      }
+      function closeManual() {
+        manualOverlay.classList.remove('open');
+      }
+      btnOpenManual.addEventListener('click', openManual);
+      btnCloseManual.addEventListener('click', closeManual);
+      manualOverlay.addEventListener('click', (e) => {
+        if (e.target === manualOverlay) closeManual();
+      });
+      manualTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const target = tab.dataset.tab;
+          manualTabs.forEach((t) => t.classList.toggle('active', t === tab));
+          manualPanels.forEach((p) => p.classList.toggle('hidden', p.dataset.panel !== target));
+        });
+      });
 
       function makeDistortionCurve(amount) {
         const k = typeof amount === 'number' ? amount : 50;
@@ -1479,6 +1710,7 @@
       }
 
       updateUI();
+      syncAudioBanner();
     })();
   </script>
 </body>
